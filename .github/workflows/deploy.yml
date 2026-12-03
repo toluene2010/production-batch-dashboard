@@ -25,15 +25,12 @@ jobs:
           mkdir _site
           if [ -f index.html ]; then cp index.html _site/index.html; else cp index _site/index.html; fi
 
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   deploy:
+    # Enable Pages with GitHub Actions as the source in repository settings.
     needs: build
     runs-on: ubuntu-latest
     environment:
