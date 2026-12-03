@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Production Batch Management Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e40af;
+      --primary-light: #eff6ff;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.4;
+    }
+    .container { max-width: 1400px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p { color: var(--muted); font-size: 0.9rem; }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-value { font-size: 1.6rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* Filters */
+    .filters {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 2fr repeat(4, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 900px) { .filters { grid-template-columns: 1fr 1fr; } }
+    .filters input, .filters select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: #fff;
+    }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 600; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    tr:hover { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+    .badge-red { background: var(--red-bg); color: var(--red); }
+    .badge-gray { background: #f1f5f9; color: var(--muted); }
+    .progress-bar {
+      width: 90px; height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 4px;
+    }
+    .progress-fill { height: 100%; background: var(--primary); }
+    .actions { display: flex; gap: 6px; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; max-width: 720px; width: 100%;
+      max-height: 85vh; overflow-y: auto; padding: 20px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem;
+    }
+    .status-msg { padding: 40px; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Production Batch Management Dashboard</h1>
+        <p id="lastUpdated">Loading data from Google Sheets...</p>
+      </div>
+      <button class="btn btn-primary" onclick="loadData()">↻ Refresh Data</button>
+    </header>
+
+    <!-- Summary KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Unique Batches</div>
+        <div class="kpi-value" id="kpiUnique">-</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Duplicates</div>
+        <div class="kpi-value" id="kpiDuplicates">-</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Planned Size</div>
+        <div class="kpi-value" id="kpiPlanned">-</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Output / Received</div>
+        <div class="kpi-value" id="kpiOutput">-</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Average Yield</div>
+        <div class="kpi-value" id="kpiYield">-</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pending Receipts</div>
+        <div class="kpi-value" id="kpiPending">-</div>
+      </div>
+    </section>
+
+    <!-- Filters -->
+    <section class="filters">
+      <input type="text" id="filterSearch" placeholder="Search Batch No or Product..." oninput="applyFilters()" />
+      <select id="filterProduct" onchange="applyFilters()">
+        <option value="">All Products</option>
+      </select>
+      <select id="filterQuarter" onchange="applyFilters()">
+        <option value="">All Quarters</option>
+        <option value="Q1">Q1 (Jan–Mar)</option>
+        <option value="Q2">Q2 (Apr–Jun)</option>
+        <option value="Q3">Q3 (Jul–Sep)</option>
+        <option value="Q4">Q4 (Oct–Dec)</option>
+      </select>
+      <select id="filterYield" onchange="applyFilters()">
+        <option value="">All Yields</option>
+        <option value="complete">Complete (≥ 95%)</option>
+        <option value="inprogress">In Progress (1–94%)</option>
+        <option value="zero">No Output (0%)</option>
+        <option value="error">Formula Error (#REF!)</option>
+      </select>
+      <select id="filterReceipt" onchange="applyFilters()">
+        <option value="">All Receipt Statuses</option>
+        <option value="pending">Pending Receipts</option>
+        <option value="received">Has Receipts</option>
+      </select>
+    </section>
+
+    <!-- Batch Table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Batch No</th>
+            <th>Product / Formulation</th>
+            <th class="num">Batch Size</th>
+            <th class="num">Output / Received</th>
+            <th>Live Yield</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="batchTableBody">
+          <tr><td colspan="7" class="status-msg">Fetching production batches...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- View Receipts Modal -->
+  <div class="modal-backdrop" id="receiptsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="receiptsModalTitle">Receipts</h3>
+        <button class="btn btn-sm" onclick="closeModal('receiptsModal')">✕ Close</button>
+      </div>
+      <div id="receiptsModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Correct Figures Modal -->
+  <div class="modal-backdrop" id="correctModal">
+    <div class="modal" style="max-width: 460px;">
+      <div class="modal-header">
+        <h3 id="correctModalTitle">Correct Batch Figures</h3>
+        <button class="btn btn-sm" onclick="closeModal('correctModal')">✕ Close</button>
+      </div>
+      <form onsubmit="submitCorrection(event)">
+        <input type="hidden" id="correctBatchNo" />
+        <div class="form-group">
+          <label>New Actual Output (bottles)</label>
+          <input type="number" id="correctNewOutput" required min="0" />
+        </div>
+        <div class="form-group">
+          <label>Corrected By (Name)</label>
+          <input type="text" id="correctActor" required placeholder="e.g., Tolu" />
+        </div>
+        <div class="form-group">
+          <label>Reason / Source Evidence</label>
+          <textarea id="correctReason" rows="2" required placeholder="e.g., Verified against signed receipt slip"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn" onclick="closeModal('correctModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="correctSubmitBtn">Save Correction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // PASTE YOUR STANDALONE APPS SCRIPT WEB APP URL HERE:
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzYuundZqd2TBDNoxcg2mLEc97u8hdUUr3ngrPpQ5IobpG98mBJUNNY0r65avJ0JkmceQ/exec';
+
+    let allBatches = [];
+    let receiptsByBatch = {};
+
+    function safeNum(val) {
+      if (typeof val === 'number' && !isNaN(val)) return val;
+      if (typeof val === 'string' && val.startsWith('#')) return null; // Handles #REF!, #N/A
+      const n = Number(String(val).replace(/,/g, ''));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function formatCompact(num) {
+      if (num >= 1_000_000) return (num / 1_000_000).toFixed(2) + 'M';
+      if (num >= 1_000) return (num / 1_000).toFixed(1) + 'K';
+      return num.toLocaleString();
+    }
+
+    function formatDate(isoStr) {
+      if (!isoStr) return '-';
+      const d = new Date(isoStr);
+      if (isNaN(d)) return isoStr;
+      return d.toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: '2-digit' });
+    }
+
+    function getQuarter(isoStr) {
+      const d = new Date(isoStr);
+      if (isNaN(d)) return '';
+      return 'Q' + (Math.floor(d.getMonth() / 3) + 1);
+    }
+
+    async function loadData() {
+      const tbody = document.getElementById('batchTableBody');
+      tbody.innerHTML = '<tr><td colspan="7" class="status-msg">Loading batches...</td></tr>';
+
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        // Group receipts by Batch No
+        receiptsByBatch = {};
+        (data.receipts || []).forEach(r => {
+          const bNo = String(r['Batch No'] || '').trim();
+          if (!bNo) return;
+          if (!receiptsByBatch[bNo]) receiptsByBatch[bNo] = [];
+          receiptsByBatch[bNo].push(r);
+        });
+
+        // Process Production_2026 rows
+        const seenBatches = new Set();
+        let duplicateCount = 0;
+
+        allBatches = (data.production || [])
+          .filter(row => row['Batch No'])
+          .map(row => {
+            const batchNo = String(row['Batch No']).trim();
+            if (seenBatches.has(batchNo)) duplicateCount++;
+            seenBatches.add(batchNo);
+
+            const batchSize = safeNum(row['Batch Size (in bottles)']) || 0;
+            const rawOutput = safeNum(row['Actual Output']);
+            const hasError = rawOutput === null;
+            const output = hasError ? 0 : rawOutput;
+
+            const slips = receiptsByBatch[batchNo] || [];
+            const receivedQty = slips.reduce((sum, s) => sum + (safeNum(s['Quantity Received']) || 0), 0);
+
+            const effectiveOutput = output > 0 ? output : receivedQty;
+            const yieldPct = batchSize > 0 ? (effectiveOutput / batchSize) * 100 : 0;
+
+            return {
+              date: row['Date'],
+              quarter: getQuarter(row['Date']),
+              batchNo,
+              productCode: row['Product Code'] || '',
+              productName: (row['Production Name'] || '').trim(),
+              batchSize,
+              output: effectiveOutput,
+              hasError,
+              slipCount: slips.length,
+              receivedQty,
+              yieldPct
+            };
+          })
+          .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        // Update KPIs
+        const totalPlanned = allBatches.reduce((s, b) => s + b.batchSize, 0);
+        const totalOutput = allBatches.reduce((s, b) => s + b.output, 0);
+        const batchesWithOutput = allBatches.filter(b => b.output > 0);
+        const avgYield = batchesWithOutput.length
+          ? batchesWithOutput.reduce((s, b) => s + b.yieldPct, 0) / batchesWithOutput.length
+          : 0;
+        const pendingReceipts = allBatches.filter(b => b.slipCount === 0).length;
+
+        document.getElementById('kpiUnique').textContent = seenBatches.size.toLocaleString();
+        document.getElementById('kpiDuplicates').textContent = duplicateCount.toLocaleString();
+        document.getElementById('kpiPlanned').textContent = formatCompact(totalPlanned);
+        document.getElementById('kpiOutput').textContent = formatCompact(totalOutput);
+        document.getElementById('kpiYield').textContent = avgYield.toFixed(1) + '%';
+        document.getElementById('kpiPending').textContent = pendingReceipts.toLocaleString();
+
+        // Populate Product Filter
+        const products = [...new Set(allBatches.map(b => b.productName).filter(Boolean))].sort();
+        const prodSelect = document.getElementById('filterProduct');
+        prodSelect.innerHTML = '<option value="">All Products</option>' +
+          products.map(p => `<option value="${p}">${p}</option>`).join('');
+
+        document.getElementById('lastUpdated').textContent =
+          `Last synced: ${new Date().toLocaleTimeString()} • ${allBatches.length} total records`;
+
+        applyFilters();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" class="status-msg" style="color:var(--red)">
+          Failed to load data. Check your API_URL and deployment permissions.<br><small>${err}</small>
+        </td></tr>`;
+      }
+    }
+
+    function applyFilters() {
+      const search = document.getElementById('filterSearch').value.toLowerCase();
+      const prod = document.getElementById('filterProduct').value;
+      const quarter = document.getElementById('filterQuarter').value;
+      const yieldFilter = document.getElementById('filterYield').value;
+      const receiptFilter = document.getElementById('filterReceipt').value;
+
+      const filtered = allBatches.filter(b => {
+        if (search && !b.batchNo.toLowerCase().includes(search) && !b.productName.toLowerCase().includes(search)) return false;
+        if (prod && b.productName !== prod) return false;
+        if (quarter && b.quarter !== quarter) return false;
+        if (yieldFilter === 'complete' && b.yieldPct < 95) return false;
+        if (yieldFilter === 'inprogress' && (b.yieldPct <= 0 || b.yieldPct >= 95)) return false;
+        if (yieldFilter === 'zero' && (b.yieldPct > 0 || b.hasError)) return false;
+        if (yieldFilter === 'error' && !b.hasError) return false;
+        if (receiptFilter === 'pending' && b.slipCount > 0) return false;
+        if (receiptFilter === 'received' && b.slipCount === 0) return false;
+        return true;
+      });
+
+      renderTable(filtered);
+    }
+
+    function renderTable(rows) {
+      const tbody = document.getElementById('batchTableBody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="status-msg">No batches match your filters.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(b => {
+        let yieldBadge = '';
+        if (b.hasError) {
+          yieldBadge = '<span class="badge badge-red">#REF! Error</span>';
+        } else if (b.yieldPct >= 95) {
+          yieldBadge = `<span class="badge badge-green">${b.yieldPct.toFixed(1)}% Complete</span>`;
+        } else if (b.yieldPct > 0) {
+          yieldBadge = `<span class="badge badge-amber">${b.yieldPct.toFixed(1)}% Partial</span>`;
+        } else {
+          yieldBadge = '<span class="badge badge-gray">0.0% Pending</span>';
+        }
+
+        const slipBadge = b.slipCount > 0
+          ? `<span class="badge badge-green">${b.slipCount} slip${b.slipCount > 1 ? 's' : ''}</span>`
+          : `<span class="badge badge-gray">0 slips</span>`;
+
+        return `
+          <tr>
+            <td>${formatDate(b.date)}</td>
+            <td><strong>${b.batchNo}</strong></td>
+            <td>
+              <div>${b.productName}</div>
+              <small style="color:var(--muted)">${b.productCode}</small>
+            </td>
+            <td class="num">${b.batchSize.toLocaleString()}</td>
+            <td class="num">
+              <div>${b.hasError ? '<span style="color:var(--red)">#REF!</span>' : b.output.toLocaleString()}</div>
+              ${slipBadge}
+            </td>
+            <td>
+              ${yieldBadge}
+              <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, b.yieldPct)}%"></div></div>
+            </td>
+            <td>
+              <div class="actions">
+                <button class="btn btn-sm" onclick="openReceipts('${b.batchNo}')">Receipts (${b.slipCount})</button>
+                <button class="btn btn-sm" onclick="openCorrect('${b.batchNo}', ${b.output})">Correct</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openReceipts(batchNo) {
+      const slips = receiptsByBatch[batchNo] || [];
+      document.getElementById('receiptsModalTitle').textContent = `Receipt Slips — Batch ${batchNo}`;
+      const body = document.getElementById('receiptsModalBody');
+
+      if (!slips.length) {
+        body.innerHTML = '<p style="color:var(--muted)">No receipt slips logged for this batch yet.</p>';
+      } else {
+        body.innerHTML = `
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Ref No</th><th class="num">Qty Received</th><th>From</th><th>Remarks</th></tr>
+            </thead>
+            <tbody>
+              ${slips.map(s => `
+                <tr>
+                  <td>${formatDate(s['Date'])}</td>
+                  <td>${s['Reference No'] || '-'}</td>
+                  <td class="num">${(safeNum(s['Quantity Received']) || 0).toLocaleString()}</td>
+                  <td>${s['Received From'] || '-'}</td>
+                  <td>${s['Remarks'] || '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+      document.getElementById('receiptsModal').classList.add('open');
+    }
+
+    function openCorrect(batchNo, currentOutput) {
+      document.getElementById('correctModalTitle').textContent = `Correct Figures — Batch ${batchNo}`;
+      document.getElementById('correctBatchNo').value = batchNo;
+      document.getElementById('correctNewOutput').value = currentOutput || 0;
+      document.getElementById('correctModal').classList.add('open');
+    }
+
+    async function submitCorrection(e) {
+      e.preventDefault();
+      const btn = document.getElementById('correctSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const payload = {
+        action: 'correct_figure',
+        batchNo: document.getElementById('correctBatchNo').value,
+        newOutput: Number(document.getElementById('correctNewOutput').value),
+        actor: document.getElementById('correctActor').value,
+        reason: document.getElementById('correctReason').value
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        closeModal('correctModal');
+        await loadData();
+      } catch (err) {
+        alert('Failed to save correction: ' + err);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Correction';
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
