@@ -87,34 +87,50 @@
     };
 
     const parseOperationalOverview = (rows) => {
-      const headerRowIndex = rows.findIndex((row, index) => {
-        if (index > 20) return false;
-        const headers = row.map(cell => String(cell).trim().toLowerCase());
+      const normalizeHeader = cell => String(cell ?? "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+      const headerRowIndex = rows.findIndex(row => {
+        const headers = row.map(normalizeHeader);
         return headers.some(h => h.includes("batch no")) &&
           headers.some(h => h.includes("product name")) &&
           headers.some(h => h.includes("net material"));
       });
-      if (headerRowIndex < 0) {
-        return { records: [], error: "Could not find Batch No, Product Name, and Net Material columns." };
+      if (headerRowIndex >= 0) {
+        const headers = rows[headerRowIndex].map(normalizeHeader);
+        const batchIndex = headers.findIndex(h => h.includes("batch no"));
+        const productIndex = headers.findIndex(h => h.includes("product name"));
+        const weightIndex = headers.findIndex(h => h.includes("net material"));
+        const records = [];
+        for (let i = headerRowIndex + 1; i < rows.length; i++) {
+          const row = rows[i];
+          const batchNo = cleanBatchStr(row[batchIndex]);
+          const netMaterialKg = parseNumericValue(row[weightIndex]);
+          if (!batchNo || netMaterialKg === null) continue;
+          records.push({
+            batchNo,
+            productName: String(row[productIndex] || "").trim(),
+            netMaterialKg
+          });
+        }
+        return { records, error: null };
       }
 
-      const headers = rows[headerRowIndex].map(cell => String(cell).trim().toLowerCase());
-      const batchIndex = headers.findIndex(h => h.includes("batch no"));
-      const productIndex = headers.findIndex(h => h.includes("product name"));
-      const weightIndex = headers.findIndex(h => h.includes("net material"));
-      const records = [];
-      for (let i = headerRowIndex + 1; i < rows.length; i++) {
-        const row = rows[i];
-        const batchNo = cleanBatchStr(row[batchIndex]);
-        const netMaterialKg = parseNumericValue(row[weightIndex]);
-        if (!batchNo || netMaterialKg === null) continue;
-        records.push({
-          batchNo,
-          productName: String(row[productIndex] || "").trim(),
-          netMaterialKg
+      // The visible sheet layout keeps Product, Batch No, and Net Material four columns apart.
+      const columnCount = Math.max(0, ...rows.map(row => row.length));
+      const candidates = [];
+      for (let batchIndex = 1; batchIndex + 4 < columnCount; batchIndex++) {
+        const records = rows.flatMap(row => {
+          const batchNo = cleanBatchStr(row[batchIndex]);
+          const productName = String(row[batchIndex - 1] || "").trim();
+          const netMaterialKg = parseNumericValue(row[batchIndex + 4]);
+          if (!/^\d+$/.test(batchNo) || !/[A-Za-z]/.test(productName) || netMaterialKg === null) return [];
+          return [{ batchNo, productName, netMaterialKg }];
         });
+        if (records.length) candidates.push(records);
       }
-      return { records, error: null };
+      candidates.sort((a, b) => b.length - a.length);
+      return candidates.length
+        ? { records: candidates[0], error: null }
+        : { records: [], error: "Could not find batch weight records in the Operational_overview layout." };
     };
 
     const calculateImrLimits = (values) => {
