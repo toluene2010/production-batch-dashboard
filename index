@@ -19,8 +19,6 @@
     // CONFIGURATION: Connect to Afrab Performance Spreadsheet
     // =========================================================================
     const SPREADSHEET_ID = "1mwo5IXXrIu4bnqR8GOV1qNxQ31rdfdUjeLfBQf22t1M";
-    const OPERATIONAL_OVERVIEW_SPREADSHEET_ID = "1BHru_Dc1ecsB3PDCkuXxUuT-Z9F1o891-URPDk442Cg";
-    const OPERATIONAL_OVERVIEW_GID = "1428316617";
     // Paste your deployed Google Apps Script Web App URL here for full read/write:
     const APPS_SCRIPT_URL = "";
 
@@ -86,42 +84,56 @@
       return Number.isFinite(parsed) ? parsed : null;
     };
 
-    const parseOperationalOverview = (rows) => {
-      const normalizeHeader = cell => String(cell ?? "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+    const normalizeHeader = cell => String(cell ?? "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    const findProductionColumns = (rows) => {
       const headerRowIndex = rows.findIndex(row => {
         const headers = row.map(normalizeHeader);
-        return headers.some(h => h.includes("batch no")) &&
-          headers.some(h => h.includes("product name")) &&
-          headers.some(h => h.includes("net material"));
+        return headers.some(h => h.includes("batchno")) &&
+          headers.some(h => h.includes("productname")) &&
+          headers.some(h => h.includes("netmaterial"));
       });
-      if (headerRowIndex >= 0) {
-        const headers = rows[headerRowIndex].map(normalizeHeader);
-        const batchIndex = headers.findIndex(h => h.includes("batch no"));
-        const productIndex = headers.findIndex(h => h.includes("product name"));
-        const weightIndex = headers.findIndex(h => h.includes("net material"));
+      if (headerRowIndex < 0) return null;
+      const headers = rows[headerRowIndex].map(normalizeHeader);
+      const find = pattern => headers.findIndex(h => pattern.test(h));
+      return {
+        headerRowIndex,
+        productNameIndex: find(/productname/),
+        batchNoIndex: find(/batchno/),
+        batchSizeIndex: find(/^batchsize$/),
+        netMaterialIndex: find(/netmaterial/),
+        dateIndex: find(/date|timestamp/),
+        productCodeIndex: find(/productcode/),
+        outputIndex: find(/^(actualoutput|actualoutputqty|outputqty|outputquantity|outputreceivedqty|receivedqty)$/),
+        yieldIndex: find(/^(yield|yieldpercent|yieldpercentage|liveyield)$/)
+      };
+    };
+
+    const parseProductionNetMaterial = (rows, columns) => {
+      if (columns) {
         const records = [];
-        for (let i = headerRowIndex + 1; i < rows.length; i++) {
+        for (let i = columns.headerRowIndex + 1; i < rows.length; i++) {
           const row = rows[i];
-          const batchNo = cleanBatchStr(row[batchIndex]);
-          const netMaterialKg = parseNumericValue(row[weightIndex]);
+          const batchNo = cleanBatchStr(row[columns.batchNoIndex]);
+          const netMaterialKg = parseNumericValue(row[columns.netMaterialIndex]);
           if (!batchNo || netMaterialKg === null) continue;
           records.push({
             batchNo,
-            productName: String(row[productIndex] || "").trim(),
+            productName: String(row[columns.productNameIndex] || "").trim(),
             netMaterialKg
           });
         }
-        return { records, error: null };
+        return { records, error: records.length ? null : "No net material values were found in Production_2026." };
       }
 
-      // The visible sheet layout keeps Product, Batch No, and Net Material four columns apart.
+      // The production sheet places NetMaterialWeight six columns after BatchNo.
       const columnCount = Math.max(0, ...rows.map(row => row.length));
       const candidates = [];
-      for (let batchIndex = 1; batchIndex + 4 < columnCount; batchIndex++) {
+      for (let batchIndex = 1; batchIndex + 6 < columnCount; batchIndex++) {
         const records = rows.flatMap(row => {
           const batchNo = cleanBatchStr(row[batchIndex]);
           const productName = String(row[batchIndex - 1] || "").trim();
-          const netMaterialKg = parseNumericValue(row[batchIndex + 4]);
+          const netMaterialKg = parseNumericValue(row[batchIndex + 6]);
           if (!/^\d+$/.test(batchNo) || !/[A-Za-z]/.test(productName) || netMaterialKg === null) return [];
           return [{ batchNo, productName, netMaterialKg }];
         });
@@ -130,7 +142,7 @@
       candidates.sort((a, b) => b.length - a.length);
       return candidates.length
         ? { records: candidates[0], error: null }
-        : { records: [], error: "Could not find batch weight records in the Operational_overview layout." };
+        : { records: [], error: "Could not find ProductName, BatchNo, and NetMaterialWeight in Production_2026." };
     };
 
     const calculateImrLimits = (values) => {
@@ -226,8 +238,7 @@
     function App() {
       const [loading, setLoading] = useState(true);
       const [connectionError, setConnectionError] = useState(null);
-      const [rawTabs, setRawTabs] = useState({ receipts: [], production: [], packers: [], supervisor: [], operationalOverview: [] });
-      const [operationalOverviewError, setOperationalOverviewError] = useState(null);
+      const [rawTabs, setRawTabs] = useState({ receipts: [], production: [], packers: [], supervisor: [] });
 
       const [searchTerm, setSearchTerm] = useState("");
       const [selectedProduct, setSelectedProduct] = useState("ALL");
@@ -248,20 +259,13 @@
         setLoading(true);
         setConnectionError(null);
         try {
-          const [mainSheets, overviewResult] = await Promise.all([
-            Promise.all([
-              fetchSheetTab(SHEET_TABS.RECEIPTS),
-              fetchSheetTab(SHEET_TABS.PRODUCTION),
-              fetchSheetTab(SHEET_TABS.PACKERS),
-              fetchSheetTab(SHEET_TABS.SUPERVISOR)
-            ]),
-            fetchPublicSpreadsheetTab(OPERATIONAL_OVERVIEW_SPREADSHEET_ID, `gid=${OPERATIONAL_OVERVIEW_GID}&headers=0`)
-              .then(rows => ({ rows, error: null }))
-              .catch(error => ({ rows: [], error }))
+          const [receipts, production, packers, supervisor] = await Promise.all([
+            fetchSheetTab(SHEET_TABS.RECEIPTS),
+            fetchSheetTab(SHEET_TABS.PRODUCTION),
+            fetchSheetTab(SHEET_TABS.PACKERS),
+            fetchSheetTab(SHEET_TABS.SUPERVISOR)
           ]);
-          const [receipts, production, packers, supervisor] = mainSheets;
-          setRawTabs({ receipts, production, packers, supervisor, operationalOverview: overviewResult.rows });
-          setOperationalOverviewError(overviewResult.error?.message || null);
+          setRawTabs({ receipts, production, packers, supervisor });
         } catch (err) {
           setConnectionError(err.message || "Failed to connect to Afrab Performance spreadsheet.");
         } finally {
@@ -297,14 +301,19 @@
         return map;
       }, [rawTabs.supervisor]);
 
-      const operationalOverview = useMemo(
-        () => parseOperationalOverview(rawTabs.operationalOverview),
-        [rawTabs.operationalOverview]
+      const productionColumns = useMemo(
+        () => findProductionColumns(rawTabs.production),
+        [rawTabs.production]
+      );
+
+      const productionNetMaterial = useMemo(
+        () => parseProductionNetMaterial(rawTabs.production, productionColumns),
+        [rawTabs.production, productionColumns]
       );
 
       const netMaterialByBatchMap = useMemo(() => {
         const map = new Map();
-        operationalOverview.records.forEach(record => {
+        productionNetMaterial.records.forEach(record => {
           const existing = map.get(record.batchNo);
           if (existing) {
             map.set(record.batchNo, { ambiguous: true });
@@ -313,7 +322,7 @@
           }
         });
         return map;
-      }, [operationalOverview.records]);
+      }, [productionNetMaterial.records]);
 
       // Parse Receipt Log
       const parsedReceiptLogs = useMemo(() => {
@@ -611,9 +620,9 @@
               <strong>Connection Notice:</strong> {connectionError}
             </div>
           )}
-          {!loading && (operationalOverviewError || operationalOverview.error) && (
+          {!loading && productionNetMaterial.error && (
             <div className="bg-amber-50 border-b border-amber-200 px-6 py-3 text-xs text-amber-900">
-              <strong>Tank Weight Notice:</strong> {operationalOverviewError || operationalOverview.error} The main batch dashboard remains available; share the Operational_overview sheet for viewing to load net weights.
+              <strong>Production Weight Notice:</strong> {productionNetMaterial.error} The main batch dashboard remains available.
             </div>
           )}
 
@@ -662,9 +671,9 @@
               <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">Tank Net Material SPC — Individuals Chart</h2>
-                  <p className="text-xs text-slate-500 mt-1">Operational_overview net material (kg), matched to production batches by Batch No. Separate from quantity-based yield.</p>
+                  <p className="text-xs text-slate-500 mt-1">Production_2026 net material (kg), matched by BatchNo. Separate from quantity-based yield.</p>
                 </div>
-                <span className="text-xs text-slate-500">{netWeightSpcBatches.length} matched batch measurements</span>
+                <span className="text-xs text-slate-500">{netWeightSpcBatches.length} matched / {productionNetMaterial.records.length} production weight rows</span>
               </div>
               {selectedProduct === "ALL" ? (
                 <div className="rounded-lg bg-indigo-50 border border-indigo-100 px-4 py-5 text-center text-xs text-indigo-800">
