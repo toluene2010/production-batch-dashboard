@@ -239,7 +239,7 @@
               fetchSheetTab(SHEET_TABS.PACKERS),
               fetchSheetTab(SHEET_TABS.SUPERVISOR)
             ]),
-            fetchPublicSpreadsheetTab(OPERATIONAL_OVERVIEW_SPREADSHEET_ID, `gid=${OPERATIONAL_OVERVIEW_GID}`)
+            fetchPublicSpreadsheetTab(OPERATIONAL_OVERVIEW_SPREADSHEET_ID, `gid=${OPERATIONAL_OVERVIEW_GID}&headers=0`)
               .then(rows => ({ rows, error: null }))
               .catch(error => ({ rows: [], error }))
           ]);
