@@ -1,1078 +1,532 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Production Batch Management Dashboard — Afrab Performance</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Production Batch Dashboard — Afrab Performance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<style>
+:root{--bg:#eef1ef;--surf:#fff;--ink:#14211d;--mut:#62736d;--line:#dbe2df;--acc:#0e6b5f;--acc2:#e6f2ef;--ok:#157347;--okb:#e1f3e8;--warn:#a15c07;--warnb:#fdf0d8;--bad:#b3243b;--badb:#fbe4e8;--r:10px}
+[data-theme=dark]{--bg:#0f1715;--surf:#17211e;--ink:#e6efec;--mut:#8da39c;--line:#27352f;--acc:#4fd1b8;--acc2:#16322c;--ok:#5ad08a;--okb:#143324;--warn:#f0b04a;--warnb:#3a2b10;--bad:#ff7a8f;--badb:#3d1820}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 'Schibsted Grotesk',system-ui,sans-serif}
+.mono,.num{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1640px;margin:0 auto;padding:0 24px}
+.top{background:var(--surf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+h1{font-size:19px;margin:0;letter-spacing:-.01em}.sub{color:var(--mut);font-size:12px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}.dot.load{background:var(--warn);animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.3}}
+.btn{border:1px solid var(--line);background:var(--surf);padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:500;font-size:13px}.btn:hover{background:var(--acc2)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{filter:brightness(1.1)}[data-theme=dark] .btn.pri{color:#0b1412}
+.btn.sm{padding:3px 8px;font-size:12px}.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.kpis{display:grid;grid-template-columns:1.4fr repeat(5,1fr);gap:12px;margin:18px 0}
+.kpi{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.kpi.hero{background:var(--acc);color:#fff;border-color:var(--acc)}[data-theme=dark] .kpi.hero{color:#0b1412}
+.kpi small{display:block;opacity:.75;font-size:12px}.kpi b{display:block;font-size:26px;letter-spacing:-.02em;margin-top:2px}.kpi.hero b{font-size:38px}
+.bar{height:6px;background:rgba(255,255,255,.25);border-radius:6px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:6px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);margin-bottom:16px}
+.card>.hd{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2{font-size:15px;margin:0}
+.filters{padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--acc2) 40%,var(--surf))}
+.f label{display:block;font-size:11px;color:var(--mut);margin-bottom:3px;font-weight:600}
+.f input,.f select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surf);font-size:13px}
+.f.wide{grid-column:span 2}.range{display:flex;gap:6px;align-items:center}
+.toggles{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line)}
+.chip{border:1px solid var(--line);background:var(--surf);border-radius:99px;padding:4px 11px;font-size:12px;cursor:pointer}.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}[data-theme=dark] .chip.on{color:#0b1412}
+.chip.rm{background:var(--acc2);border-color:transparent}.chip.rm:after{content:" ✕";opacity:.6}
+.tw{overflow:auto;max-height:calc(100vh - 230px)}
+table{width:100%;border-collapse:collapse}th{position:sticky;top:0;background:var(--surf);text-align:left;font-size:12px;color:var(--mut);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:2;cursor:pointer;user-select:none}
+th.r,td.r{text-align:right}td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.dense td{padding:4px 12px;font-size:13px}tbody tr:hover{background:var(--acc2)}tr.sel{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.t-ok{background:var(--okb);color:var(--ok)}.t-w{background:var(--warnb);color:var(--warn)}.t-b{background:var(--badb);color:var(--bad)}.t-n{background:var(--line);color:var(--mut)}
+.yb{display:flex;align-items:center;gap:8px;justify-content:center}.yb i{display:block;width:54px;height:5px;background:var(--line);border-radius:5px;overflow:hidden}.yb i b{display:block;height:100%}
+.empty{padding:50px;text-align:center;color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(10,20,17,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+.mb{background:var(--surf);border-radius:14px;width:100%;max-width:640px;max-height:92vh;overflow:auto;border:1px solid var(--line)}
+.mb .mh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--surf)}
+.mb .mc{padding:20px;display:grid;gap:14px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:80;font-size:13px}
+.note{padding:10px 24px;font-size:12px}.note.e{background:var(--badb);color:var(--bad)}.note.w{background:var(--warnb);color:var(--warn)}
+.print-only{display:none}
+.rep h1{font-size:20px}.rep table{font-size:11px}.rep th{position:static;cursor:default;border-bottom:2px solid #000;color:#000}.rep td{padding:4px 8px;border-bottom:1px solid #ccc}
+.rep .meta{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
+.rep .sum{display:flex;gap:24px;margin:10px 0;font-size:12px}.rep .slip td{font-size:10px;color:#333;padding-left:24px}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.f.wide{grid-column:auto}}
+@media print{
+ body{background:#fff;color:#000}.screen-only,.toast{display:none!important}.print-only{display:block!important}
+ .rep{color:#000;font-family:'Schibsted Grotesk',Arial,sans-serif}.rep tr{break-inside:avoid}.rep thead{display:table-header-group}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans antialiased">
-  <div id="root"></div>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useEffect } = React;
+const SPREADSHEET_ID = "1mwo5IXXrIu4bnqR8GOV1qNxQ31rdfdUjeLfBQf22t1M";
+const TANK_WEIGHT_SPREADSHEET_ID = "1BHru_Dc1ecsB3PDCkuXxUuT-Z9F1o891-URPDk442Cg";
+const TANK_WEIGHT_SHEET_GID = "1280802095";
+const APPS_SCRIPT_URL = "";
+const SHEET_TABS = { RECEIPTS:"Production Receipt Log", PRODUCTION:"Production_2026", PACKERS:"Packers Form", SUPERVISOR:"FillingSupervisorReport" };
 
-  <script type="text/babel">
-    const { useState, useMemo, useEffect } = React;
+async function fetchPublicSpreadsheetTab(id, query) {
+  const res = await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&${query}`);
+  if (!res.ok) throw new Error(`Failed to fetch spreadsheet tab (${res.status})`);
+  const m = (await res.text()).match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
+  if (!m) throw new Error("Unable to read the spreadsheet. Ensure it is shared for viewing.");
+  const p = JSON.parse(m[1]);
+  if (p.status === "error") throw new Error(p.errors?.[0]?.detailed_message || p.errors?.[0]?.message || "Spreadsheet query failed.");
+  if (!p.table) throw new Error("Spreadsheet query returned no table.");
+  const cols = (p.table.cols || []).map(c => c.label || "");
+  const rows = (p.table.rows || []).map(r => (r.c || []).map(c => c ? (c.f !== undefined && c.v instanceof Date ? c.f : (c.v ?? "")) : ""));
+  return [cols, ...rows];
+}
+async function fetchSheetTab(tab) {
+  if (APPS_SCRIPT_URL) {
+    const res = await fetch(`${APPS_SCRIPT_URL}?action=read&sheet=${encodeURIComponent(tab)}`);
+    if (!res.ok) throw new Error(`Failed to fetch ${tab}`);
+    return (await res.json()).rows || [];
+  }
+  return fetchPublicSpreadsheetTab(SPREADSHEET_ID, `sheet=${encodeURIComponent(tab)}`);
+}
+async function postSheetAction(payload) {
+  if (!APPS_SCRIPT_URL) return { ok: true, localOnly: true };
+  const res = await fetch(APPS_SCRIPT_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+  return res.json();
+}
 
-    // =========================================================================
-    // CONFIGURATION: Connect to Afrab Performance Spreadsheet
-    // =========================================================================
-    const SPREADSHEET_ID = "1mwo5IXXrIu4bnqR8GOV1qNxQ31rdfdUjeLfBQf22t1M";
-    const TANK_WEIGHT_SPREADSHEET_ID = "1BHru_Dc1ecsB3PDCkuXxUuT-Z9F1o891-URPDk442Cg";
-    const TANK_WEIGHT_SHEET_GID = "1280802095";
-    // Paste your deployed Google Apps Script Web App URL here for full read/write:
-    const APPS_SCRIPT_URL = "";
-
-    const SHEET_TABS = {
-      RECEIPTS: "Production Receipt Log",
-      PRODUCTION: "Production_2026",
-      PACKERS: "Packers Form",
-      SUPERVISOR: "FillingSupervisorReport"
-    };
-
-    async function fetchPublicSpreadsheetTab(spreadsheetId, query) {
-      const gvizUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:json&${query}`;
-      const res = await fetch(gvizUrl);
-      if (!res.ok) throw new Error(`Failed to fetch spreadsheet tab (${res.status})`);
-      const text = await res.text();
-      const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
-      if (!match) throw new Error("Unable to read the spreadsheet. Ensure it is shared for viewing.");
-      const parsed = JSON.parse(match[1]);
-      if (parsed.status === "error") throw new Error(parsed.errors?.[0]?.detailed_message || parsed.errors?.[0]?.message || "Spreadsheet query failed.");
-      if (!parsed.table) throw new Error("Spreadsheet query returned no table.");
-      const cols = (parsed.table.cols || []).map(c => c.label || "");
-      const rows = (parsed.table.rows || []).map(r =>
-        (r.c || []).map(cell => (cell ? (cell.f !== undefined && cell.v instanceof Date ? cell.f : (cell.v ?? "")) : ""))
-      );
-      return [cols, ...rows];
+const cleanBatchStr = b => (b === null || b === undefined || b === "") ? "" : String(b).replace(/\.0$/, "").trim();
+const parseNumericValue = v => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const m = String(v ?? "").trim().match(/^([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(?:kg)?$/i);
+  if (!m) return null; const n = Number(m[1].replace(/,/g, "")); return Number.isFinite(n) ? n : null;
+};
+const normalizeHeader = c => String(c ?? "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]/g, "");
+const findProductionColumns = rows => {
+  const hi = rows.findIndex(r => { const h = r.map(normalizeHeader); return h.some(x => x.includes("batchno")) && h.some(x => x.includes("productname")) && h.some(x => x.includes("netmaterial")); });
+  if (hi < 0) return null;
+  const h = rows[hi].map(normalizeHeader), f = p => h.findIndex(x => p.test(x));
+  return { headerRowIndex: hi, productNameIndex: f(/productname/), batchNoIndex: f(/batchno/), netMaterialIndex: f(/netmaterial/) };
+};
+const parseProductionNetMaterial = (rows, c) => {
+  if (!c) return { records: [], error: "Could not find ProductName, BatchNo, and NetMaterialWeight in the selected production tab." };
+  const records = [];
+  for (let i = c.headerRowIndex + 1; i < rows.length; i++) {
+    const batchNo = cleanBatchStr(rows[i][c.batchNoIndex]), kg = parseNumericValue(rows[i][c.netMaterialIndex]);
+    if (batchNo && kg !== null) records.push({ batchNo, productName: String(rows[i][c.productNameIndex] || "").trim(), netMaterialKg: kg });
+  }
+  return { records, error: records.length ? null : "No net material values were found in the selected production tab." };
+};
+const calculateImrLimits = v => {
+  if (v.length < 3) return null;
+  const mean = v.reduce((s, x) => s + x, 0) / v.length;
+  const mr = v.slice(1).map((x, i) => Math.abs(x - v[i])), amr = mr.reduce((s, x) => s + x, 0) / mr.length;
+  return { mean, ucl: mean + 2.66 * amr, lcl: mean - 2.66 * amr };
+};
+const parseSafeDate = val => {
+  if (val === null || val === undefined || val === "") return null;
+  if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
+  const g = String(val).match(/^Date\((\d+),(\d+),(\d+)/);
+  if (g) return new Date(+g[1], +g[2], +g[3]);
+  if (typeof val === "number" || /^-?\d+(\.\d+)?$/.test(String(val).trim())) {
+    const n = Number(val);
+    if (n >= 1000 && n <= 100000) { const d = new Date(Math.round((n - 25569) * 86400000)); return isNaN(d) ? null : new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); }
+  }
+  const s = String(val).trim(); if (!s || s === "—" || s === "-") return null;
+  const dp = s.split(/[T ]/)[0], parts = dp.includes("-") ? dp.split("-") : dp.includes("/") ? dp.split("/") : null;
+  if (parts && parts.length === 3) {
+    const [p0, p1, p2] = parts.map(x => parseInt(x, 10));
+    if (![p0, p1, p2].some(isNaN)) {
+      let y, m, d;
+      if (p0 > 1000) { y = p0; m = p1 - 1; d = p2; } else { y = p2 < 100 ? 2000 + p2 : p2; if (p0 > 12) { d = p0; m = p1 - 1; } else { m = p0 - 1; d = p1; } }
+      if (y >= 1900 && y <= 2100) return new Date(y, m, d);
     }
+  }
+  const t = Date.parse(s); return isNaN(t) ? null : new Date(t);
+};
+const fmtDate = v => { const d = parseSafeDate(v); return d ? d.toLocaleDateString("en-US", { year:"numeric", month:"short", day:"numeric" }) : "—"; };
+const fmtInput = v => { const d = parseSafeDate(v); return d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}` : ""; };
+const fmtNum = v => { if (v === null || v === undefined || v === "") return "—"; const n = Number(v); return isNaN(n) ? String(v) : n.toLocaleString("en-US"); };
+const fmtKg = v => v === null || v === undefined ? "—" : `${Number(v).toLocaleString("en-US", { maximumFractionDigits: 1 })} kg`;
+const validateRef = ref => {
+  const s = String(ref || "").trim();
+  if (!s || s === "—") return { ok:false, reason:"Missing reference number" };
+  const m = s.match(/^REC-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/);
+  if (!m) return { ok:false, reason:`Irregular reference ("${s}" - expected REC-YYYYMMDD-HHMM)` };
+  if (m[1] !== "2026") return { ok:false, reason:`Reference year mismatch ("${m[1]}" instead of 2026)` };
+  return { ok:true };
+};
+const yieldClass = (y, e) => e ? "t-b" : (y === null || y === undefined || y === 0) ? "t-n" : y >= .95 ? "t-ok" : "t-w";
+const YieldBadge = ({ y, err }) => {
+  if (err) return <span className="tag t-b">#REF!</span>;
+  if (y === null || y === undefined) return <span className="tag t-n">Pending</span>;
+  const c = yieldClass(y), col = c === "t-ok" ? "var(--ok)" : c === "t-w" ? "var(--warn)" : "var(--line)";
+  return <span className="yb"><i><b style={{ width: Math.min(100, y * 100) + "%", background: col }} /></i><span className={`tag ${c} num`}>{(y * 100).toFixed(1)}%</span></span>;
+};
+const DEFAULT_FILTERS = { q:"", product:"ALL", quarter:"ALL", from:"", to:"", yieldStatus:"ALL", yMin:"", yMax:"", sizeMin:"", sizeMax:"", receipt:"ALL", suspicious:false, dupes:false, hasNet:false };
 
-    // Helper: Fetch sheet data via Apps Script (preferred) or public GViz JSON (read-only fallback)
-    async function fetchSheetTab(tabName) {
-      if (APPS_SCRIPT_URL) {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=read&sheet=${encodeURIComponent(tabName)}`);
-        if (!res.ok) throw new Error(`Failed to fetch ${tabName}`);
-        const json = await res.json();
-        return json.rows || [];
-      }
-      return fetchPublicSpreadsheetTab(SPREADSHEET_ID, `sheet=${encodeURIComponent(tabName)}`);
+function App() {
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState(null);
+  const [tabs, setTabs] = useState({ receipts:[], production:[], supervisor:[], tankWeights:[] });
+  const [twErr, setTwErr] = useState(null);
+  const [F, setF] = useState(DEFAULT_FILTERS);
+  const [showFilters, setShowFilters] = useState(true);
+  const [sort, setSort] = useState({ key:"date", dir:"desc" });
+  const [dense, setDense] = useState(false);
+  const [theme, setTheme] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const [expanded, setExpanded] = useState(new Set());
+  const [selected, setSelected] = useState(new Set());
+  const [detail, setDetail] = useState(null);
+  const [fix, setFix] = useState(null);
+  const [overrides, setOverrides] = useState({});
+  const [toast, setToast] = useState(null);
+  const [printOpen, setPrintOpen] = useState(false);
+  const [P, setP] = useState({ scope:"filtered", slips:true, spc:true, summary:true, landscape:true, title:"Production Batch Report", by:"" });
+  const [printing, setPrinting] = useState(false);
+
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  const say = m => { setToast(m); setTimeout(() => setToast(null), 3500); };
+  const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+
+  const load = async () => {
+    setLoading(true); setErr(null);
+    try {
+      const [main, w] = await Promise.all([
+        Promise.all([fetchSheetTab(SHEET_TABS.RECEIPTS), fetchSheetTab(SHEET_TABS.PRODUCTION), fetchSheetTab(SHEET_TABS.SUPERVISOR)]),
+        fetchPublicSpreadsheetTab(TANK_WEIGHT_SPREADSHEET_ID, `gid=${TANK_WEIGHT_SHEET_GID}&headers=1`).then(rows => ({ rows, error:null })).catch(error => ({ rows:[], error }))
+      ]);
+      setTabs({ receipts:main[0], production:main[1], supervisor:main[2], tankWeights:w.rows }); setTwErr(w.error?.message || null);
+    } catch (e) { setErr(e.message || "Failed to connect to the Afrab Performance spreadsheet."); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, []);
+
+  const supMap = useMemo(() => {
+    const map = new Map(), rows = tabs.supervisor; if (rows.length < 2) return map;
+    const h = rows[0].map(c => String(c).toLowerCase()), b = h.findIndex(x => x.includes("batch no")), s = h.findIndex(x => x.includes("batch size"));
+    if (b < 0 || s < 0) return map;
+    for (let i = 1; i < rows.length; i++) { const k = cleanBatchStr(rows[i][b]), n = Number(rows[i][s]); if (k && !isNaN(n) && n > 0 && (!map.has(k) || n > map.get(k))) map.set(k, n); }
+    return map;
+  }, [tabs.supervisor]);
+
+  const twCols = useMemo(() => findProductionColumns(tabs.tankWeights), [tabs.tankWeights]);
+  const netMat = useMemo(() => parseProductionNetMaterial(tabs.tankWeights, twCols), [tabs.tankWeights, twCols]);
+  const netMap = useMemo(() => {
+    const m = new Map();
+    netMat.records.forEach(r => m.set(r.batchNo, m.has(r.batchNo) ? { ambiguous:true } : { kg:r.netMaterialKg, ambiguous:false }));
+    return m;
+  }, [netMat.records]);
+
+  const receipts = useMemo(() => {
+    const rows = tabs.receipts, list = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i], batchNo = cleanBatchStr(r[4]); if (!batchNo) continue;
+      const refNo = String(r[2] || "—"), from = String(r[6] || "Production"), why = [];
+      if (["pr0duction", "prodction"].includes(from.toLowerCase().trim())) why.push(`Typo in origin ("${from}")`);
+      const c = validateRef(refNo); if (!c.ok) why.push(c.reason);
+      list.push({ rowIndex_:i, date:r[1] || r[0], dateObj:parseSafeDate(r[1] || r[0]), refNo, productName:String(r[3] || ""), batchNo, qtyReceived:Number(r[5]) || 0, receivedFrom:from, anomalyReasons:why, isSuspicious:why.length > 0 });
     }
+    return list.sort((a, b) => (b.dateObj?.getTime() || 0) - (a.dateObj?.getTime() || 0));
+  }, [tabs.receipts]);
+  const recMap = useMemo(() => { const m = new Map(); receipts.forEach(r => { if (!m.has(r.batchNo)) m.set(r.batchNo, []); m.get(r.batchNo).push(r); }); return m; }, [receipts]);
 
-    async function postSheetAction(payload) {
-      if (!APPS_SCRIPT_URL) {
-        console.warn("APPS_SCRIPT_URL not configured. Changes are applied locally in the browser only.", payload);
-        return { ok: true, localOnly: true };
-      }
-      const res = await fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      return res.json();
+  const batches = useMemo(() => {
+    const rows = tabs.production, groups = new Map();
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i], batchNo = cleanBatchStr(r[4]); if (!batchNo) continue;
+      const yErr = typeof r[7] === "string" && r[7].startsWith("#");
+      const e = { rowIndex_:i, date:r[1] || r[0], dateObj:parseSafeDate(r[1] || r[0]), productCode:String(r[2] || ""), productName:String(r[3] || "Unnamed Product"), batchNo, batchSize:Number(r[5]) || 0,
+        actualOutput: r[6] !== "" && r[6] !== null && !isNaN(Number(r[6])) ? Number(r[6]) : null, yieldVal: !yErr && r[7] !== "" && !isNaN(Number(r[7])) ? Number(r[7]) : null, yieldIsError:yErr };
+      if (!groups.has(batchNo)) groups.set(batchNo, []); groups.get(batchNo).push(e);
     }
-
-    // =========================================================================
-    // PURE UTILITIES
-    // =========================================================================
-    const cleanBatchStr = (b) => {
-      if (b === null || b === undefined || b === "") return "";
-      return String(b).replace(/\.0$/, "").trim();
-    };
-
-    const parseNumericValue = (value) => {
-      if (typeof value === "number") return Number.isFinite(value) ? value : null;
-      const match = String(value ?? "").trim().match(/^([+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(?:kg)?$/i);
-      if (!match) return null;
-      const parsed = Number(match[1].replace(/,/g, ""));
-      return Number.isFinite(parsed) ? parsed : null;
-    };
-
-    const normalizeHeader = cell => String(cell ?? "").normalize("NFKC").toLowerCase().replace(/[^a-z0-9]/g, "");
-
-    const findProductionColumns = (rows) => {
-      const headerRowIndex = rows.findIndex(row => {
-        const headers = row.map(normalizeHeader);
-        return headers.some(h => h.includes("batchno")) &&
-          headers.some(h => h.includes("productname")) &&
-          headers.some(h => h.includes("netmaterial"));
-      });
-      if (headerRowIndex < 0) return null;
-      const headers = rows[headerRowIndex].map(normalizeHeader);
-      const find = pattern => headers.findIndex(h => pattern.test(h));
-      return {
-        headerRowIndex,
-        productNameIndex: find(/productname/),
-        batchNoIndex: find(/batchno/),
-        batchSizeIndex: find(/^batchsize$/),
-        netMaterialIndex: find(/netmaterial/),
-        dateIndex: find(/date|timestamp/),
-        productCodeIndex: find(/productcode/),
-        outputIndex: find(/^(actualoutput|actualoutputqty|outputqty|outputquantity|outputreceivedqty|receivedqty)$/),
-        yieldIndex: find(/^(yield|yieldpercent|yieldpercentage|liveyield)$/)
-      };
-    };
-
-    const parseProductionNetMaterial = (rows, columns) => {
-      if (columns) {
-        const records = [];
-        for (let i = columns.headerRowIndex + 1; i < rows.length; i++) {
-          const row = rows[i];
-          const batchNo = cleanBatchStr(row[columns.batchNoIndex]);
-          const netMaterialKg = parseNumericValue(row[columns.netMaterialIndex]);
-          if (!batchNo || netMaterialKg === null) continue;
-          records.push({
-            batchNo,
-            productName: String(row[columns.productNameIndex] || "").trim(),
-            netMaterialKg
-          });
-        }
-        return { records, error: records.length ? null : "No net material values were found in the selected production tab." };
-      }
-
-      return { records: [], error: "Could not find ProductName, BatchNo, and NetMaterialWeight in the selected production tab." };
-    };
-
-    const calculateImrLimits = (values) => {
-      if (values.length < 3) return null;
-      const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
-      const movingRanges = values.slice(1).map((value, index) => Math.abs(value - values[index]));
-      const averageMovingRange = movingRanges.reduce((sum, value) => sum + value, 0) / movingRanges.length;
-      return {
-        mean,
-        averageMovingRange,
-        ucl: mean + 2.66 * averageMovingRange,
-        lcl: mean - 2.66 * averageMovingRange
-      };
-    };
-
-    const parseSafeDate = (val) => {
-      if (val === null || val === undefined || val === "") return null;
-      if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
-      const gvizMatch = String(val).match(/^Date\((\d+),(\d+),(\d+)/);
-      if (gvizMatch) {
-        return new Date(Number(gvizMatch[1]), Number(gvizMatch[2]), Number(gvizMatch[3]));
-      }
-      if (typeof val === "number" || (/^-?\d+(\.\d+)?$/.test(String(val).trim()))) {
-        const num = Number(val);
-        if (num >= 1000 && num <= 100000) {
-          const d = new Date(Math.round((num - 25569) * 86400000));
-          return isNaN(d.getTime()) ? null : new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-        }
-      }
-      const str = String(val).trim();
-      if (!str || str === "—" || str === "-") return null;
-      const datePart = str.split(/[T ]/)[0];
-      const parts = datePart.includes("-") ? datePart.split("-") : datePart.includes("/") ? datePart.split("/") : null;
-      if (parts && parts.length === 3) {
-        const p0 = parseInt(parts[0], 10), p1 = parseInt(parts[1], 10), p2 = parseInt(parts[2], 10);
-        if (!isNaN(p0) && !isNaN(p1) && !isNaN(p2)) {
-          let y, m, d;
-          if (p0 > 1000) { y = p0; m = p1 - 1; d = p2; }
-          else {
-            y = p2 < 100 ? 2000 + p2 : p2;
-            if (p0 > 12) { d = p0; m = p1 - 1; }
-            else if (p1 > 12) { m = p0 - 1; d = p1; }
-            else { m = p0 - 1; d = p1; }
-          }
-          if (y >= 1900 && y <= 2100) return new Date(y, m, d);
-        }
-      }
-      const parsed = Date.parse(str);
-      return isNaN(parsed) ? null : new Date(parsed);
-    };
-
-    const formatDateDisplay = (val) => {
-      const d = parseSafeDate(val);
-      if (!d) return "—";
-      return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-    };
-
-    const formatDateInput = (val) => {
-      const d = parseSafeDate(val);
-      if (!d) return "";
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    };
-
-    const formatNumber = (val) => {
-      if (val === null || val === undefined || val === "") return "—";
-      const n = Number(val);
-      return isNaN(n) ? String(val) : n.toLocaleString("en-US");
-    };
-
-    const formatWeight = (val) => val === null || val === undefined ? "—" : `${Number(val).toLocaleString("en-US", { maximumFractionDigits: 1 })} kg`;
-
-    const generateStandardRefNo = (dateVal) => {
-      const d = parseSafeDate(dateVal) || new Date();
-      const y = 2026;
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      const now = new Date();
-      return `REC-${y}${m}${day}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
-    };
-
-    const validateReceiptRefNo = (refNo) => {
-      const str = String(refNo || "").trim();
-      if (!str || str === "—") return { isValid: false, reason: "Missing reference number" };
-      const match = str.match(/^REC-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})$/);
-      if (!match) return { isValid: false, reason: `Irregular reference ("${str}" - expected REC-YYYYMMDD-HHMM)` };
-      if (match[1] !== "2026") return { isValid: false, reason: `Reference year mismatch ("${match[1]}" instead of 2026)` };
-      return { isValid: true, reason: null };
-    };
-
-    // =========================================================================
-    // MAIN APPLICATION
-    // =========================================================================
-    function App() {
-      const [loading, setLoading] = useState(true);
-      const [connectionError, setConnectionError] = useState(null);
-      const [rawTabs, setRawTabs] = useState({ receipts: [], production: [], packers: [], supervisor: [], tankWeights: [] });
-      const [tankWeightConnectionError, setTankWeightConnectionError] = useState(null);
-
-      const [searchTerm, setSearchTerm] = useState("");
-      const [selectedProduct, setSelectedProduct] = useState("ALL");
-      const [selectedQuarter, setSelectedQuarter] = useState("ALL");
-      const [selectedYieldFilter, setSelectedYieldFilter] = useState("ALL");
-      const [selectedReceiptFilter, setSelectedReceiptFilter] = useState("ALL");
-      const [sortOrder, setSortOrder] = useState("DESC");
-      const [filterOnlySuspicious, setFilterOnlySuspicious] = useState(false);
-      const [expandedBatchRows, setExpandedBatchRows] = useState(new Set());
-
-      const [selectedBatchDetail, setSelectedBatchDetail] = useState(null);
-      const [figureCorrectionTarget, setFigureCorrectionTarget] = useState(null);
-      const [dedupTarget, setDedupTarget] = useState(null);
-      const [optimisticOverrides, setOptimisticOverrides] = useState({});
-      const [notification, setNotification] = useState(null);
-
-      const loadAllData = async () => {
-        setLoading(true);
-        setConnectionError(null);
-        try {
-          const [mainSheets, weightResult] = await Promise.all([
-            Promise.all([
-              fetchSheetTab(SHEET_TABS.RECEIPTS),
-              fetchSheetTab(SHEET_TABS.PRODUCTION),
-              fetchSheetTab(SHEET_TABS.PACKERS),
-              fetchSheetTab(SHEET_TABS.SUPERVISOR)
-            ]),
-            fetchPublicSpreadsheetTab(TANK_WEIGHT_SPREADSHEET_ID, `gid=${TANK_WEIGHT_SHEET_GID}&headers=1`)
-              .then(rows => ({ rows, error: null }))
-              .catch(error => ({ rows: [], error }))
-          ]);
-          const [receipts, production, packers, supervisor] = mainSheets;
-          setRawTabs({ receipts, production, packers, supervisor, tankWeights: weightResult.rows });
-          setTankWeightConnectionError(weightResult.error?.message || null);
-        } catch (err) {
-          setConnectionError(err.message || "Failed to connect to Afrab Performance spreadsheet.");
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      useEffect(() => {
-        loadAllData();
-      }, []);
-
-      const showToast = (msg) => {
-        setNotification(msg);
-        setTimeout(() => setNotification(null), 4000);
-      };
-
-      // Parse Supervisor Batch Sizes
-      const supervisorBatchSizeMap = useMemo(() => {
-        const map = new Map();
-        const rows = rawTabs.supervisor;
-        if (rows.length < 2) return map;
-        const header = rows[0].map(c => String(c).toLowerCase());
-        const bIdx = header.findIndex(h => h.includes("batch no"));
-        const sIdx = header.findIndex(h => h.includes("batch size"));
-        if (bIdx < 0 || sIdx < 0) return map;
-        for (let i = 1; i < rows.length; i++) {
-          const bStr = cleanBatchStr(rows[i][bIdx]);
-          const sz = Number(rows[i][sIdx]);
-          if (bStr && !isNaN(sz) && sz > 0) {
-            if (!map.has(bStr) || sz > map.get(bStr)) map.set(bStr, sz);
-          }
-        }
-        return map;
-      }, [rawTabs.supervisor]);
-
-      const tankWeightColumns = useMemo(
-        () => findProductionColumns(rawTabs.tankWeights),
-        [rawTabs.tankWeights]
-      );
-
-      const productionNetMaterial = useMemo(
-        () => parseProductionNetMaterial(rawTabs.tankWeights, tankWeightColumns),
-        [rawTabs.tankWeights, tankWeightColumns]
-      );
-
-      const netMaterialByBatchMap = useMemo(() => {
-        const map = new Map();
-        productionNetMaterial.records.forEach(record => {
-          const existing = map.get(record.batchNo);
-          if (existing) {
-            map.set(record.batchNo, { ambiguous: true });
-          } else {
-            map.set(record.batchNo, { netMaterialKg: record.netMaterialKg, ambiguous: false });
-          }
-        });
-        return map;
-      }, [productionNetMaterial.records]);
-
-      // Parse Receipt Log
-      const parsedReceiptLogs = useMemo(() => {
-        const rows = rawTabs.receipts;
-        if (rows.length < 2) return [];
-        const list = [];
-        for (let i = 1; i < rows.length; i++) {
-          const r = rows[i];
-          const batchNo = cleanBatchStr(r[4]);
-          if (!batchNo) continue;
-          const refNo = String(r[2] || "—");
-          const receivedFrom = String(r[6] || "Production");
-          const anomalyReasons = [];
-          if (["pr0duction", "prodction"].includes(receivedFrom.toLowerCase().trim())) {
-            anomalyReasons.push(`Typo in origin ("${receivedFrom}")`);
-          }
-          const refCheck = validateReceiptRefNo(refNo);
-          if (!refCheck.isValid) anomalyReasons.push(refCheck.reason);
-
-          list.push({
-            rowIndex_: i,
-            timestamp: r[0],
-            date: r[1] || r[0],
-            dateObj: parseSafeDate(r[1] || r[0]),
-            refNo,
-            productName: String(r[3] || ""),
-            batchNo,
-            qtyReceived: Number(r[5]) || 0,
-            receivedFrom,
-            remarks: String(r[7] || ""),
-            anomalyReasons,
-            isSuspicious: anomalyReasons.length > 0
-          });
-        }
-        return list.sort((a, b) => (b.dateObj?.getTime() || 0) - (a.dateObj?.getTime() || 0));
-      }, [rawTabs.receipts]);
-
-      const receiptsByBatchMap = useMemo(() => {
-        const map = new Map();
-        parsedReceiptLogs.forEach(rc => {
-          if (!map.has(rc.batchNo)) map.set(rc.batchNo, []);
-          map.get(rc.batchNo).push(rc);
-        });
-        return map;
-      }, [parsedReceiptLogs]);
-
-      // Parse & Deduplicate Production Batches
-      const parsedBatches = useMemo(() => {
-        const rows = rawTabs.production;
-        if (rows.length < 2) return [];
-        const groups = new Map();
-
-        for (let i = 1; i < rows.length; i++) {
-          const r = rows[i];
-          const batchNo = cleanBatchStr(r[4]);
-          if (!batchNo) continue;
-          const dateObj = parseSafeDate(r[1] || r[0]);
-          const batchSize = Number(r[5]) || 0;
-          const actualOutput = r[6] !== "" && r[6] !== null && !isNaN(Number(r[6])) ? Number(r[6]) : null;
-          const yieldIsError = typeof r[7] === "string" && r[7].startsWith("#");
-          const yieldVal = !yieldIsError && r[7] !== "" && !isNaN(Number(r[7])) ? Number(r[7]) : null;
-
-          const entry = {
-            rowIndex_: i,
-            date: r[1] || r[0],
-            dateObj,
-            productCode: String(r[2] || ""),
-            productName: String(r[3] || "Unnamed Product"),
-            batchNo,
-            batchSize,
-            actualOutput,
-            yieldVal,
-            yieldIsError
-          };
-          if (!groups.has(batchNo)) groups.set(batchNo, []);
-          groups.get(batchNo).push(entry);
-        }
-
-        const consolidated = [];
-        groups.forEach((records, batchNo) => {
-          let primary = records.find(r => r.actualOutput !== null) || records[0];
-          const linkedReceipts = receiptsByBatchMap.get(batchNo) || [];
-          const totalReceiptQty = linkedReceipts.reduce((s, r) => s + r.qtyReceived, 0);
-          const override = optimisticOverrides[batchNo];
-
-          const plannedBatchSize = override?.batchSize !== undefined
-            ? override.batchSize
-            : (supervisorBatchSizeMap.get(batchNo) || (primary.batchSize > 0 ? primary.batchSize : null));
-
-          const unifiedQty = override?.outputReceivedQty !== undefined
-            ? override.outputReceivedQty
-            : (totalReceiptQty > 0 ? totalReceiptQty : primary.actualOutput);
-
-          const liveYield = (unifiedQty !== null && plannedBatchSize > 0)
-            ? unifiedQty / plannedBatchSize
-            : primary.yieldVal;
-
-          const dObj = override?.date ? parseSafeDate(override.date) : (primary.dateObj || linkedReceipts[0]?.dateObj || null);
-          const quarter = dObj ? `Q${Math.floor(dObj.getMonth() / 3) + 1}` : "Other";
-          const weightRecord = netMaterialByBatchMap.get(batchNo);
-
-          consolidated.push({
-            ...primary,
-            date: override?.date || primary.date,
-            dateObj: dObj,
-            quarter,
-            productName: override?.productName || Array.from(new Set(records.map(r => r.productName))).join(" / "),
-            batchSize: plannedBatchSize,
-            outputReceivedQty: unifiedQty,
-            yieldVal: liveYield,
-            netMaterialKg: weightRecord?.ambiguous ? null : (weightRecord?.netMaterialKg ?? null),
-            netMaterialAmbiguous: Boolean(weightRecord?.ambiguous),
-            yieldIsError: primary.yieldIsError && liveYield === null,
-            isConsolidated: records.length > 1,
-            duplicateCount: records.length,
-            rawDuplicates: records,
-            linkedReceipts,
-            totalReceiptQty,
-            hasReceipts: linkedReceipts.length > 0
-          });
-        });
-
-        return consolidated;
-      }, [rawTabs.production, receiptsByBatchMap, supervisorBatchSizeMap, netMaterialByBatchMap, optimisticOverrides]);
-
-      const uniqueProducts = useMemo(() => {
-        return Array.from(new Set(parsedBatches.map(b => b.productName).filter(Boolean))).sort();
-      }, [parsedBatches]);
-
-      const netWeightSpcBatches = useMemo(() => {
-        if (selectedProduct === "ALL") return [];
-        return parsedBatches
-          .filter(b => b.productName === selectedProduct &&
-            (selectedQuarter === "ALL" || b.quarter === selectedQuarter) &&
-            b.netMaterialKg !== null && b.dateObj)
-          .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime());
-      }, [parsedBatches, selectedProduct, selectedQuarter]);
-
-      const netWeightSpc = useMemo(
-        () => calculateImrLimits(netWeightSpcBatches.map(b => b.netMaterialKg)),
-        [netWeightSpcBatches]
-      );
-
-      const processedBatches = useMemo(() => {
-        const filtered = parsedBatches.filter(b => {
-          if (searchTerm.trim()) {
-            const t = searchTerm.toLowerCase();
-            if (!b.batchNo.toLowerCase().includes(t) && !b.productName.toLowerCase().includes(t) && !b.productCode.toLowerCase().includes(t)) {
-              return false;
-            }
-          }
-          if (selectedProduct !== "ALL" && b.productName !== selectedProduct) return false;
-          if (selectedQuarter !== "ALL" && b.quarter !== selectedQuarter) return false;
-          if (selectedYieldFilter === "COMPLETE" && (b.yieldVal === null || b.yieldVal < 0.95)) return false;
-          if (selectedYieldFilter === "IN_PROGRESS" && (b.yieldVal === null || b.yieldVal <= 0 || b.yieldVal >= 0.95)) return false;
-          if (selectedYieldFilter === "PENDING" && b.yieldVal !== null && b.yieldVal !== 0) return false;
-          if (selectedYieldFilter === "ERROR" && !b.yieldIsError) return false;
-          if (selectedReceiptFilter === "PENDING" && b.hasReceipts) return false;
-          if (selectedReceiptFilter === "RECEIVED" && !b.hasReceipts) return false;
-          if (filterOnlySuspicious && !b.linkedReceipts.some(r => r.isSuspicious)) return false;
-          return true;
-        });
-
-        return filtered.sort((a, b) => {
-          const tA = a.dateObj ? a.dateObj.getTime() : -Infinity;
-          const tB = b.dateObj ? b.dateObj.getTime() : -Infinity;
-          return sortOrder === "DESC" ? tB - tA : tA - tB;
-        });
-      }, [parsedBatches, searchTerm, selectedProduct, selectedQuarter, selectedYieldFilter, selectedReceiptFilter, filterOnlySuspicious, sortOrder]);
-
-      const metrics = useMemo(() => {
-        let planned = 0, output = 0, ySum = 0, yCnt = 0, pending = 0, dups = 0, suspBatches = 0;
-        parsedBatches.forEach(b => {
-          if (b.batchSize) planned += b.batchSize;
-          if (b.outputReceivedQty > 0) output += b.outputReceivedQty;
-          else pending++;
-          if (b.yieldVal > 0 && !b.yieldIsError) { ySum += b.yieldVal; yCnt++; }
-          if (b.isConsolidated) dups++;
-          if (b.linkedReceipts.some(r => r.isSuspicious)) suspBatches++;
-        });
-        return {
-          totalBatches: parsedBatches.length,
-          dups,
-          planned,
-          output,
-          avgYield: yCnt > 0 ? ySum / yCnt : 0,
-          pending,
-          receiptSlips: parsedReceiptLogs.length,
-          suspBatches
-        };
-      }, [parsedBatches, parsedReceiptLogs]);
-
-      const toggleExpand = (batchNo) => {
-        setExpandedBatchRows(prev => {
-          const next = new Set(prev);
-          next.has(batchNo) ? next.delete(batchNo) : next.add(batchNo);
-          return next;
-        });
-      };
-
-      const openFigureCorrection = (batch) => {
-        const supSize = supervisorBatchSizeMap.get(batch.batchNo) ?? batch.batchSize;
-        const slips = (batch.linkedReceipts || []).map(r => ({
-          ...r,
-          date: formatDateInput(r.dateObj || r.date),
-          qtyReceived: String(r.qtyReceived),
-          isDeleted: false
-        }));
-        setFigureCorrectionTarget({
-          batchNo: batch.batchNo,
-          currentSupervisorBatchSize: supSize,
-          values: {
-            date: formatDateInput(batch.dateObj || batch.date) || "2026-11-13",
-            productName: batch.productName,
-            batchNo: batch.batchNo,
-            batchSize: batch.batchSize ? String(batch.batchSize) : "",
-            actualOutput: batch.outputReceivedQty ? String(batch.outputReceivedQty) : ""
-          },
-          receiptSlips: slips
-        });
-      };
-
-      const handleSaveFigures = async (e) => {
-        e.preventDefault();
-        if (!figureCorrectionTarget) return;
-        const { batchNo, values, receiptSlips } = figureCorrectionTarget;
-        const activeSlips = receiptSlips.filter(s => !s.isDeleted);
-        const slipSum = activeSlips.reduce((s, r) => s + (Number(r.qtyReceived) || 0), 0);
-        const finalQty = slipSum > 0 ? slipSum : (Number(values.actualOutput) || null);
-        const finalSize = values.batchSize ? Number(values.batchSize) : null;
-
-        setOptimisticOverrides(prev => ({
-          ...prev,
-          [batchNo]: {
-            batchSize: finalSize,
-            outputReceivedQty: finalQty,
-            productName: values.productName,
-            date: values.date
-          }
-        }));
-
-        await postSheetAction({
-          action: "updateBatchFigures",
-          batchNo,
-          batchSize: finalSize,
-          outputQty: finalQty,
-          receiptSlips
-        });
-
-        setFigureCorrectionTarget(null);
-        showToast(`Saved Batch #${batchNo} (${APPS_SCRIPT_URL ? "Synced to Google Sheets" : "Updated locally — add APPS_SCRIPT_URL to persist"})`);
-      };
-
-      const renderYieldBadge = (yieldVal, isErr) => {
-        if (isErr) return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">#REF! / Error</span>;
-        if (yieldVal === null || yieldVal === undefined) return <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">Pending</span>;
-        const pct = (yieldVal * 100).toFixed(1);
-        if (yieldVal >= 0.95) return <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">{pct}%</span>;
-        if (yieldVal > 0) return <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">{pct}%</span>;
-        return <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">0.0%</span>;
-      };
-
-      return (
-        <div className="min-h-screen flex flex-col">
-          {notification && (
-            <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-semibold flex items-center justify-between sticky top-0 z-50">
-              <span>{notification}</span>
-              <button onClick={() => setNotification(null)} className="text-emerald-100 hover:text-white font-bold">✕</button>
-            </div>
-          )}
-
-          {/* Header */}
-          <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-            <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-bold text-slate-900">Production Batch Management Dashboard</h1>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    {loading ? "Connecting to Afrab Performance spreadsheet..." : "Afrab Performance Connected"}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500">Sorted by Date (Newest first) • Live Yield, Output & Delivery Slip Synchronization</p>
-              </div>
-              <button
-                onClick={loadAllData}
-                className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm"
-              >
-                {loading ? "Syncing..." : "Refresh Data"}
-              </button>
-            </div>
-          </header>
-
-          {connectionError && (
-            <div className="bg-rose-50 border-b border-rose-200 px-6 py-3 text-xs text-rose-800">
-              <strong>Connection Notice:</strong> {connectionError}
-            </div>
-          )}
-          {!loading && (tankWeightConnectionError || productionNetMaterial.error) && (
-            <div className="bg-amber-50 border-b border-amber-200 px-6 py-3 text-xs text-amber-900">
-              <strong>Production Weight Notice:</strong> {tankWeightConnectionError || productionNetMaterial.error} The main batch dashboard remains available.
-            </div>
-          )}
-
-          {/* KPI Cards */}
-          <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2 w-full">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-              <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-                <span className="text-xs font-semibold uppercase text-slate-500">Unique Batches</span>
-                <div className="text-2xl font-bold text-slate-900 mt-1">{loading ? "—" : metrics.totalBatches}</div>
-                <p className="text-xs text-emerald-700 mt-0.5">Tracked in 2026</p>
-              </div>
-              <div
-                onClick={() => { const d = parsedBatches.find(b => b.isConsolidated); if (d) setDedupTarget(d); }}
-                className={`p-3.5 rounded-xl border shadow-xs ${metrics.dups > 0 ? "bg-amber-50 border-amber-300 cursor-pointer" : "bg-white border-slate-200"}`}
-              >
-                <span className="text-xs font-semibold uppercase text-slate-500">Duplicates</span>
-                <div className="text-2xl font-bold text-amber-700 mt-1">{loading ? "—" : metrics.dups}</div>
-                <p className="text-xs text-slate-500 mt-0.5">Batch No integrity</p>
-              </div>
-              <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-                <span className="text-xs font-semibold uppercase text-slate-500">Planned Size</span>
-                <div className="text-2xl font-bold text-slate-900 mt-1">{loading ? "—" : `${(metrics.planned / 1e6).toFixed(2)}M`}</div>
-                <p className="text-xs text-slate-500 mt-0.5">Bottles planned</p>
-              </div>
-              <div className="bg-emerald-50/40 p-3.5 rounded-xl border border-emerald-200 shadow-xs">
-                <span className="text-xs font-semibold uppercase text-emerald-900">Output Quantity</span>
-                <div className="text-2xl font-bold text-emerald-700 mt-1">{loading ? "—" : `${(metrics.output / 1e6).toFixed(2)}M`}</div>
-                <p className="text-xs text-emerald-700 mt-0.5">Synced with slips</p>
-              </div>
-              <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-                <span className="text-xs font-semibold uppercase text-slate-500">Average Yield</span>
-                <div className="text-2xl font-bold text-indigo-700 mt-1">{loading ? "—" : `${(metrics.avgYield * 100).toFixed(1)}%`}</div>
-                <p className="text-xs text-slate-500 mt-0.5">Across completed/active</p>
-              </div>
-              <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs">
-                <span className="text-xs font-semibold uppercase text-slate-500">Pending Receipts</span>
-                <div className="text-2xl font-bold text-amber-700 mt-1">{loading ? "—" : metrics.pending}</div>
-                <p className="text-xs text-slate-500 mt-0.5">{metrics.receiptSlips} receipt slips logged</p>
-              </div>
-            </div>
-          </section>
-
-          {/* Net Material SPC */}
-          <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 w-full">
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">Tank Net Material SPC — Individuals Chart</h2>
-                  <p className="text-xs text-slate-500 mt-1">Production sheet net material (kg), matched by BatchNo. Separate from quantity-based yield.</p>
-                </div>
-                <span className="text-xs text-slate-500">{netWeightSpcBatches.length} matched / {productionNetMaterial.records.length} production weight rows</span>
-              </div>
-              {selectedProduct === "ALL" ? (
-                <div className="rounded-lg bg-indigo-50 border border-indigo-100 px-4 py-5 text-center text-xs text-indigo-800">
-                  Select one product in the filter above to view its net material control chart.
-                </div>
-              ) : netWeightSpcBatches.length < 3 ? (
-                <div className="rounded-lg bg-slate-50 border border-slate-200 px-4 py-5 text-center text-xs text-slate-600">
-                  {netWeightSpcBatches.length} matched measurements found for {selectedProduct}. At least 3 are needed to estimate control limits; 20 or more sequential batches are recommended for a stable baseline.
-                </div>
-              ) : (
-                (() => {
-                  const values = netWeightSpcBatches.map(b => b.netMaterialKg);
-                  const width = 1000, height = 300, left = 74, right = 22, top = 20, bottom = 42;
-                  const chartValues = [...values, netWeightSpc.ucl, netWeightSpc.lcl];
-                  const rawMin = Math.min(...chartValues), rawMax = Math.max(...chartValues);
-                  const padding = Math.max((rawMax - rawMin) * 0.12, 1);
-                  const minValue = rawMin - padding, maxValue = rawMax + padding;
-                  const x = index => left + (values.length === 1 ? 0 : index * (width - left - right) / (values.length - 1));
-                  const y = value => top + (maxValue - value) * (height - top - bottom) / (maxValue - minValue);
-                  const linePoints = values.map((value, index) => `${x(index)},${y(value)}`).join(" ");
-                  const labelStep = Math.max(1, Math.ceil(values.length / 10));
-                  const outOfControlCount = values.filter(value => value > netWeightSpc.ucl || value < netWeightSpc.lcl).length;
-                  return (
-                    <div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-                        <div className="rounded-lg bg-slate-50 border p-2"><span className="block text-[10px] uppercase text-slate-500">Average</span><strong className="text-sm">{formatWeight(netWeightSpc.mean)}</strong></div>
-                        <div className="rounded-lg bg-rose-50 border border-rose-100 p-2"><span className="block text-[10px] uppercase text-rose-700">Upper Control Limit</span><strong className="text-sm text-rose-800">{formatWeight(netWeightSpc.ucl)}</strong></div>
-                        <div className="rounded-lg bg-amber-50 border border-amber-100 p-2"><span className="block text-[10px] uppercase text-amber-700">Lower Control Limit</span><strong className="text-sm text-amber-800">{formatWeight(netWeightSpc.lcl)}</strong></div>
-                        <div className={`rounded-lg border p-2 ${outOfControlCount ? "bg-rose-50 border-rose-100" : "bg-emerald-50 border-emerald-100"}`}><span className="block text-[10px] uppercase text-slate-500">Outside Limits</span><strong className="text-sm">{outOfControlCount} batch{outOfControlCount !== 1 ? "es" : ""}</strong></div>
-                      </div>
-                      <div className="w-full overflow-x-auto">
-                        <svg viewBox={`0 0 ${width} ${height}`} className="w-full min-w-[640px] h-[280px]" role="img" aria-label={`Net material control chart for ${selectedProduct}`}>
-                          {[netWeightSpc.ucl, netWeightSpc.mean, netWeightSpc.lcl].map((value, index) => {
-                            const colors = ["#e11d48", "#4f46e5", "#d97706"];
-                            const labels = ["UCL", "Average", "LCL"];
-                            return (
-                              <g key={labels[index]}>
-                                <line x1={left} x2={width - right} y1={y(value)} y2={y(value)} stroke={colors[index]} strokeDasharray={index === 1 ? "0" : "6 5"} strokeWidth="1.5" />
-                                <text x={left - 8} y={y(value) + 4} textAnchor="end" fontSize="11" fill={colors[index]}>{labels[index]} {formatNumber(value.toFixed(0))}</text>
-                              </g>
-                            );
-                          })}
-                          <polyline points={linePoints} fill="none" stroke="#64748b" strokeWidth="2" />
-                          {values.map((value, index) => (
-                            <circle key={netWeightSpcBatches[index].batchNo} cx={x(index)} cy={y(value)} r="4" fill={value > netWeightSpc.ucl || value < netWeightSpc.lcl ? "#e11d48" : "#2563eb"}>
-                              <title>Batch #{netWeightSpcBatches[index].batchNo}: {formatWeight(value)}</title>
-                            </circle>
-                          ))}
-                          {netWeightSpcBatches.map((batch, index) => index % labelStep === 0 && (
-                            <text key={batch.batchNo} x={x(index)} y={height - 13} textAnchor="middle" fontSize="10" fill="#475569">#{batch.batchNo}</text>
-                          ))}
-                        </svg>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-1">Limits use the individuals/moving-range method (UCL/LCL = average ± 2.66 × average moving range). Red points are outside estimated limits. Review process context before treating a signal as a confirmed cause.</p>
-                    </div>
-                  );
-                })()
-              )}
-            </div>
-          </section>
-
-          {/* Main Table Card */}
-          <main className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3 w-full flex-1 flex flex-col">
-            <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden flex-1 flex flex-col">
-              {/* Filter Toolbar */}
-              <div className="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-2 flex-1">
-                  <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={e => setSearchTerm(e.target.value)}
-                    placeholder="Search Batch No or Product..."
-                    className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs min-w-[200px]"
-                  />
-                  <select value={selectedProduct} onChange={e => setSelectedProduct(e.target.value)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs max-w-[180px]">
-                    <option value="ALL">All Products</option>
-                    {uniqueProducts.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                  <select value={selectedQuarter} onChange={e => setSelectedQuarter(e.target.value)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-                    <option value="ALL">All Quarters</option>
-                    <option value="Q1">Q1 (Jan–Mar)</option>
-                    <option value="Q2">Q2 (Apr–Jun)</option>
-                    <option value="Q3">Q3 (Jul–Sep)</option>
-                    <option value="Q4">Q4 (Oct–Dec)</option>
-                  </select>
-                  <select value={selectedYieldFilter} onChange={e => setSelectedYieldFilter(e.target.value)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-                    <option value="ALL">All Yield Statuses</option>
-                    <option value="COMPLETE">Complete (≥ 95%)</option>
-                    <option value="IN_PROGRESS">In Progress (1–94%)</option>
-                    <option value="PENDING">Pending (0%)</option>
-                    <option value="ERROR">#REF! / Error</option>
-                  </select>
-                  <select value={selectedReceiptFilter} onChange={e => setSelectedReceiptFilter(e.target.value)} className="bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
-                    <option value="ALL">All Receipt Statuses</option>
-                    <option value="PENDING">Pending Receipts</option>
-                    <option value="RECEIVED">Received (Has Slips)</option>
-                  </select>
-                  <button
-                    onClick={() => setFilterOnlySuspicious(p => !p)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${filterOnlySuspicious ? "bg-rose-600 text-white border-rose-700" : "bg-rose-50 text-rose-700 border-rose-300"}`}
-                  >
-                    Suspicious Slips ({metrics.suspBatches})
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2 text-xs text-slate-600">
-                  <span>Showing <strong>{processedBatches.length}</strong> batches</span>
-                  <button
-                    onClick={() => setSortOrder(s => s === "DESC" ? "ASC" : "DESC")}
-                    className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-700"
-                  >
-                    Sorted by Date ({sortOrder === "DESC" ? "Newest first" : "Oldest first"})
-                  </button>
-                </div>
-              </div>
-
-              {/* Data Table */}
-              <div className="overflow-x-auto flex-1 max-h-[calc(100vh-280px)]">
-                <table className="w-full text-left border-collapse text-[13px]">
-                  <thead className="bg-slate-100 text-slate-800 uppercase text-xs font-bold sticky top-0 z-10 border-b-2 border-slate-300">
-                    <tr>
-                      <th className="py-3 px-3 text-center w-12">#</th>
-                      <th className="py-3 px-4">Date</th>
-                      <th className="py-3 px-4">Batch Number</th>
-                      <th className="py-3 px-4">Product / Formulation</th>
-                      <th className="py-3 px-3 text-right">Batch Size</th>
-                      <th className="py-3 px-3 text-right bg-emerald-50/80 text-emerald-900">Output / Received Qty</th>
-                      <th className="py-3 px-3 text-center">Live Yield</th>
-                      <th className="py-3 px-3 text-right">Net Material</th>
-                      <th className="py-3 px-3 text-center">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {loading ? (
-                      <tr><td colSpan={9} className="py-12 text-center text-slate-500">Loading production batches...</td></tr>
-                    ) : processedBatches.length === 0 ? (
-                      <tr><td colSpan={9} className="py-12 text-center text-slate-500">No batches match the current filters.</td></tr>
-                    ) : processedBatches.map((batch, idx) => (
-                      <React.Fragment key={batch.batchNo}>
-                        <tr className="hover:bg-indigo-50/40">
-                          <td className="py-2.5 px-2 text-center text-xs text-slate-500">
-                            <button onClick={() => toggleExpand(batch.batchNo)} className="px-1.5 py-0.5 rounded hover:bg-slate-200 mr-1">
-                              {expandedBatchRows.has(batch.batchNo) ? "▾" : "▸"}
-                            </button>
-                            {idx + 1}
-                          </td>
-                          <td className="py-2.5 px-4 whitespace-nowrap">{formatDateDisplay(batch.dateObj || batch.date)}</td>
-                          <td className="py-2.5 px-4 font-mono font-semibold whitespace-nowrap">
-                            <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200">#{batch.batchNo}</span>
-                            {batch.isConsolidated && (
-                              <button onClick={() => setDedupTarget(batch)} className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-300">
-                                {batch.duplicateCount}x Verify
-                              </button>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-4 font-semibold text-slate-900">{batch.productName}</td>
-                          <td className="py-2.5 px-3 text-right font-mono font-semibold">{formatNumber(batch.batchSize)}</td>
-                          <td className="py-2.5 px-3 text-right font-mono bg-emerald-50/40">
-                            <span className="font-bold text-emerald-950 mr-2">
-                              {batch.outputReceivedQty > 0 ? formatNumber(batch.outputReceivedQty) : "Pending"}
-                            </span>
-                            <button onClick={() => toggleExpand(batch.batchNo)} className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                              {batch.linkedReceipts.length} slip{batch.linkedReceipts.length !== 1 ? "s" : ""}
-                            </button>
-                          </td>
-                          <td className="py-2.5 px-3 text-center">{renderYieldBadge(batch.yieldVal, batch.yieldIsError)}</td>
-                          <td className="py-2.5 px-3 text-right font-mono font-semibold text-slate-700">
-                            {batch.netMaterialAmbiguous
-                              ? <span className="text-amber-700" title="More than one tank-weight row matched this batch">Multiple rows</span>
-                              : batch.netMaterialKg !== null
-                                ? formatWeight(batch.netMaterialKg)
-                                : <span className="text-slate-400">—</span>}
-                          </td>
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap space-x-1.5">
-                            <button onClick={() => openFigureCorrection(batch)} className="px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold">
-                              Correct Figures
-                            </button>
-                            <button onClick={() => setSelectedBatchDetail(batch)} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">
-                              Details
-                            </button>
-                          </td>
-                        </tr>
-
-                        {expandedBatchRows.has(batch.batchNo) && (
-                          <tr className="bg-slate-100/80">
-                            <td colSpan={9} className="p-3 pl-10">
-                              <div className="bg-white rounded-xl border border-slate-300 p-3">
-                                <div className="font-bold text-xs text-slate-800 mb-2">Delivery Slips for Batch #{batch.batchNo}</div>
-                                {batch.linkedReceipts.length === 0 ? (
-                                  <div className="text-xs text-slate-400 italic">No receipt slips logged yet.</div>
-                                ) : (
-                                  <table className="w-full text-xs text-left">
-                                    <thead className="bg-slate-50 text-slate-500 uppercase text-[11px]">
-                                      <tr>
-                                        <th className="py-1.5 px-3">Ref No</th>
-                                        <th className="py-1.5 px-3">Date</th>
-                                        <th className="py-1.5 px-3 text-right">Qty Received</th>
-                                        <th className="py-1.5 px-3">Origin</th>
-                                        <th className="py-1.5 px-3">Status</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                      {batch.linkedReceipts.map((rc, i) => (
-                                        <tr key={i} className={rc.isSuspicious ? "bg-rose-50/50" : ""}>
-                                          <td className="py-1.5 px-3 font-mono font-bold">{rc.refNo}</td>
-                                          <td className="py-1.5 px-3">{formatDateDisplay(rc.date)}</td>
-                                          <td className="py-1.5 px-3 text-right font-mono font-bold text-emerald-700">{formatNumber(rc.qtyReceived)}</td>
-                                          <td className="py-1.5 px-3">{rc.receivedFrom}</td>
-                                          <td className="py-1.5 px-3">{rc.isSuspicious ? <span className="text-rose-700 font-semibold">{rc.anomalyReasons.join("; ")}</span> : "Clean"}</td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </main>
-
-          {/* MODAL: Batch Details */}
-          {selectedBatchDetail && (
-            <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-xl p-6 space-y-4 text-xs">
-                <div className="flex items-center justify-between border-b pb-3">
-                  <h3 className="text-base font-bold">Batch Details: #{selectedBatchDetail.batchNo}</h3>
-                  <button onClick={() => setSelectedBatchDetail(null)} className="text-slate-400 hover:text-slate-700 font-bold">✕</button>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-100">
-                  <div><span className="text-slate-500 block">Date</span><strong>{formatDateDisplay(selectedBatchDetail.date)}</strong></div>
-                  <div><span className="text-slate-500 block">Planned Size</span><strong className="font-mono">{formatNumber(selectedBatchDetail.batchSize)}</strong></div>
-                  <div><span className="text-slate-500 block">Output / Received</span><strong className="font-mono">{formatNumber(selectedBatchDetail.outputReceivedQty)}</strong></div>
-                  <div><span className="text-slate-500 block">Live Yield</span>{renderYieldBadge(selectedBatchDetail.yieldVal, selectedBatchDetail.yieldIsError)}</div>
-                  <div><span className="text-slate-500 block">Net Material</span><strong className="font-mono">{selectedBatchDetail.netMaterialAmbiguous ? "Multiple rows" : formatWeight(selectedBatchDetail.netMaterialKg)}</strong></div>
-                </div>
-                <div><strong>Product:</strong> {selectedBatchDetail.productName}</div>
-                <div className="flex justify-end gap-2 pt-3 border-t">
-                  <button onClick={() => { const b = selectedBatchDetail; setSelectedBatchDetail(null); openFigureCorrection(b); }} className="px-3.5 py-1.5 bg-indigo-600 text-white rounded-lg font-semibold">Correct Batch Figures</button>
-                  <button onClick={() => setSelectedBatchDetail(null)} className="px-3.5 py-1.5 bg-slate-200 rounded-lg font-semibold">Close</button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* MODAL: Correct Batch Figures (Matching Canvas Layout) */}
-          {figureCorrectionTarget && (() => {
-            const activeSlips = figureCorrectionTarget.receiptSlips.filter(s => !s.isDeleted);
-            const slipSum = activeSlips.reduce((s, r) => s + (Number(r.qtyReceived) || 0), 0);
-            const liveYield = Number(figureCorrectionTarget.values.batchSize) > 0 && Number(figureCorrectionTarget.values.actualOutput) > 0
-              ? ((Number(figureCorrectionTarget.values.actualOutput) / Number(figureCorrectionTarget.values.batchSize)) * 100).toFixed(1) + "%"
-              : "Pending";
-
-            return (
-              <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-                <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-                  <div className="px-6 py-4 border-b flex items-center justify-between bg-amber-50/60">
-                    <div>
-                      <h3 className="text-base font-bold text-slate-900">Correct Figures: Batch #{figureCorrectionTarget.batchNo}</h3>
-                      <span className="text-[11px] text-slate-500">Single consolidated quantity automatically synchronized with delivery slips</span>
-                    </div>
-                    <button onClick={() => setFigureCorrectionTarget(null)} className="text-slate-400 hover:text-slate-700 font-bold">✕</button>
-                  </div>
-
-                  <form onSubmit={handleSaveFigures} className="p-6 overflow-y-auto space-y-5 text-xs">
-                    {/* 1. Planned Batch Size & Details */}
-                    <div className="bg-amber-50/70 border-2 border-amber-400 rounded-2xl p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-bold text-amber-950 uppercase">1. Planned Batch Size & Details</h4>
-                          <span className="text-[10px] text-amber-800">Source: FillingSupervisorReport & Production sheet</span>
-                        </div>
-                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
-                          Filling Log: {figureCorrectionTarget.currentSupervisorBatchSize ? `${formatNumber(figureCorrectionTarget.currentSupervisorBatchSize)} bottles` : "Blank"}
-                        </span>
-                      </div>
-                      <input
-                        type="number"
-                        value={figureCorrectionTarget.values.batchSize}
-                        onChange={e => setFigureCorrectionTarget(p => ({ ...p, values: { ...p.values, batchSize: e.target.value } }))}
-                        placeholder="Planned Batch Size (bottles)"
-                        className="w-full px-3 py-2 bg-white border-2 border-amber-400 rounded-xl text-base font-bold font-mono"
-                      />
-                    </div>
-
-                    {/* 2. Output / Received Quantity */}
-                    <div className="bg-emerald-50/70 border-2 border-emerald-400 rounded-2xl p-4 space-y-3">
-                      <div>
-                        <h4 className="font-bold text-emerald-950 uppercase">2. Output / Received Quantity</h4>
-                        <span className="text-[10px] text-emerald-800">Single consolidated quantity automatically synchronized with delivery slips</span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3.5 rounded-xl border border-emerald-300">
-                        <div>
-                          <label className="block font-bold text-emerald-950 uppercase mb-1">Master Output / Received Qty *</label>
-                          <input
-                            type="number"
-                            value={figureCorrectionTarget.values.actualOutput}
-                            onChange={e => setFigureCorrectionTarget(p => ({ ...p, values: { ...p.values, actualOutput: e.target.value } }))}
-                            className="w-full px-3 py-1.5 bg-emerald-50/50 border border-emerald-400 rounded-lg text-sm font-bold font-mono"
-                          />
-                          <span className="text-[10px] text-emerald-700 mt-1 block">
-                            {activeSlips.length} active delivery slip{activeSlips.length !== 1 ? "s" : ""} • Sum: {slipSum.toLocaleString()} units
-                          </span>
-                        </div>
-                        <div>
-                          <span className="block font-bold text-slate-700 uppercase">Synchronized Live Yield</span>
-                          <div className="text-xl font-bold font-mono text-emerald-700 mt-1">{liveYield}</div>
-                          <span className="text-[10px] text-slate-500">(Output / Received Qty ÷ Planned Batch Size)</span>
-                        </div>
-                      </div>
-
-                      {activeSlips.map((slip, idx) => (
-                        <div key={idx} className="p-3 rounded-xl border border-slate-200 bg-white grid grid-cols-3 gap-2">
-                          <div>
-                            <span className="font-bold block text-[10px] text-slate-500">Delivery Slip #{idx + 1} Qty</span>
-                            <input
-                              type="number"
-                              value={slip.qtyReceived}
-                              onChange={e => {
-                                const next = [...figureCorrectionTarget.receiptSlips];
-                                next[idx] = { ...next[idx], qtyReceived: e.target.value };
-                                const newSum = next.filter(s => !s.isDeleted).reduce((s, r) => s + (Number(r.qtyReceived) || 0), 0);
-                                setFigureCorrectionTarget(p => ({ ...p, receiptSlips: next, values: { ...p.values, actualOutput: String(newSum) } }));
-                              }}
-                              className="w-full px-2 py-1 border rounded font-mono font-bold"
-                            />
-                          </div>
-                          <div>
-                            <span className="font-bold block text-[10px] text-slate-500">Reference No</span>
-                            <input
-                              type="text"
-                              value={slip.refNo}
-                              onChange={e => {
-                                const next = [...figureCorrectionTarget.receiptSlips];
-                                next[idx] = { ...next[idx], refNo: e.target.value };
-                                setFigureCorrectionTarget(p => ({ ...p, receiptSlips: next }));
-                              }}
-                              className="w-full px-2 py-1 border rounded font-mono"
-                            />
-                          </div>
-                          <div>
-                            <span className="font-bold block text-[10px] text-slate-500">Date</span>
-                            <input
-                              type="date"
-                              value={slip.date}
-                              onChange={e => {
-                                const next = [...figureCorrectionTarget.receiptSlips];
-                                next[idx] = { ...next[idx], date: e.target.value };
-                                setFigureCorrectionTarget(p => ({ ...p, receiptSlips: next }));
-                              }}
-                              className="w-full px-2 py-1 border rounded"
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-between pt-3 border-t">
-                      <span className="text-[11px] text-slate-500">Saves single unified quantity synchronized across delivery slips and batch logs.</span>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => setFigureCorrectionTarget(null)} className="px-4 py-2 border rounded-lg">Cancel</button>
-                        <button type="submit" className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold">Save Figures</button>
-                      </div>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* MODAL: Verify & Deduplicate */}
-          {dedupTarget && (
-            <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-xl shadow-xl border w-full max-w-xl p-6 space-y-4 text-xs">
-                <div className="flex items-center justify-between border-b pb-3">
-                  <h3 className="text-base font-bold">Verify & Deduplicate Batch #{dedupTarget.batchNo}</h3>
-                  <button onClick={() => setDedupTarget(null)} className="text-slate-400 hover:text-slate-700 font-bold">✕</button>
-                </div>
-                {dedupTarget.rawDuplicates.map((dup, i) => (
-                  <div key={i} className="p-3 border rounded-xl bg-slate-50 flex items-center justify-between">
-                    <div>
-                      <div className="font-bold">Row #{dup.rowIndex_ + 1} • {formatDateDisplay(dup.date)}</div>
-                      <div>{dup.productName} | Size: {formatNumber(dup.batchSize)} | Output: {formatNumber(dup.actualOutput)}</div>
-                    </div>
-                  </div>
-                ))}
-                <div className="flex justify-end pt-2">
-                  <button onClick={() => setDedupTarget(null)} className="px-4 py-1.5 bg-slate-200 rounded-lg font-semibold">Close</button>
-                </div>
-              </div>
-            </div>
-          )}
+    const out = [];
+    groups.forEach((records, batchNo) => {
+      const primary = records.find(r => r.actualOutput !== null) || records[0], linked = recMap.get(batchNo) || [];
+      const totalRec = linked.reduce((s, r) => s + r.qtyReceived, 0), o = overrides[batchNo];
+      const size = o?.batchSize !== undefined ? o.batchSize : (supMap.get(batchNo) || (primary.batchSize > 0 ? primary.batchSize : null));
+      const qty = o?.outputReceivedQty !== undefined ? o.outputReceivedQty : (totalRec > 0 ? totalRec : primary.actualOutput);
+      const y = (qty !== null && size > 0) ? qty / size : primary.yieldVal;
+      const d = o?.date ? parseSafeDate(o.date) : (primary.dateObj || linked[0]?.dateObj || null);
+      const w = netMap.get(batchNo);
+      out.push({ ...primary, date:o?.date || primary.date, dateObj:d, quarter: d ? `Q${Math.floor(d.getMonth() / 3) + 1}` : "Other",
+        productName:o?.productName || Array.from(new Set(records.map(r => r.productName))).join(" / "), batchSize:size, outputReceivedQty:qty, yieldVal:y,
+        netMaterialKg: w?.ambiguous ? null : (w?.kg ?? null), netMaterialAmbiguous:Boolean(w?.ambiguous), yieldIsError: primary.yieldIsError && y === null,
+        isConsolidated:records.length > 1, duplicateCount:records.length, rawDuplicates:records, linkedReceipts:linked, hasReceipts:linked.length > 0 });
+    });
+    return out;
+  }, [tabs.production, recMap, supMap, netMap, overrides]);
+
+  const products = useMemo(() => Array.from(new Set(batches.map(b => b.productName))).sort(), [batches]);
+
+  const rows = useMemo(() => {
+    const q = F.q.trim().toLowerCase(), from = F.from ? new Date(F.from + "T00:00:00") : null, to = F.to ? new Date(F.to + "T23:59:59") : null;
+    const yMin = F.yMin !== "" ? Number(F.yMin) / 100 : null, yMax = F.yMax !== "" ? Number(F.yMax) / 100 : null;
+    const sMin = F.sizeMin !== "" ? Number(F.sizeMin) : null, sMax = F.sizeMax !== "" ? Number(F.sizeMax) : null;
+    const list = batches.filter(b => {
+      if (q && !(b.batchNo.toLowerCase().includes(q) || b.productName.toLowerCase().includes(q) || b.productCode.toLowerCase().includes(q))) return false;
+      if (F.product !== "ALL" && !b.productName.split(" / ").includes(F.product)) return false;
+      if (F.quarter !== "ALL" && b.quarter !== F.quarter) return false;
+      if (from && (!b.dateObj || b.dateObj < from)) return false;
+      if (to && (!b.dateObj || b.dateObj > to)) return false;
+      const y = b.yieldVal;
+      if (F.yieldStatus === "COMPLETE" && (y === null || y < .95)) return false;
+      if (F.yieldStatus === "IN_PROGRESS" && (y === null || y <= 0 || y >= .95)) return false;
+      if (F.yieldStatus === "PENDING" && y !== null && y !== 0) return false;
+      if (F.yieldStatus === "ERROR" && !b.yieldIsError) return false;
+      if (yMin !== null && (y === null || y < yMin)) return false;
+      if (yMax !== null && (y === null || y > yMax)) return false;
+      if (sMin !== null && !(b.batchSize >= sMin)) return false;
+      if (sMax !== null && !(b.batchSize <= sMax)) return false;
+      if (F.receipt === "PENDING" && b.hasReceipts) return false;
+      if (F.receipt === "RECEIVED" && !b.hasReceipts) return false;
+      if (F.suspicious && !b.linkedReceipts.some(r => r.isSuspicious)) return false;
+      if (F.dupes && !b.isConsolidated) return false;
+      if (F.hasNet && b.netMaterialKg === null) return false;
+      return true;
+    });
+    const get = { date:b => b.dateObj?.getTime() ?? -Infinity, batchNo:b => b.batchNo, product:b => b.productName, size:b => b.batchSize ?? -1, output:b => b.outputReceivedQty ?? -1, yield:b => b.yieldVal ?? -1, net:b => b.netMaterialKg ?? -1 }[sort.key];
+    const k = sort.dir === "asc" ? 1 : -1;
+    return list.sort((a, b) => { const x = get(a), y = get(b); return (typeof x === "string" ? x.localeCompare(y, undefined, { numeric:true }) : x - y) * k; });
+  }, [batches, F, sort]);
+
+  const kpi = useMemo(() => {
+    let planned = 0, out = 0, ys = 0, yc = 0, pend = 0, dups = 0, susp = 0;
+    rows.forEach(b => { if (b.batchSize) planned += b.batchSize; if (b.outputReceivedQty > 0) out += b.outputReceivedQty; else pend++; if (b.yieldVal > 0 && !b.yieldIsError) { ys += b.yieldVal; yc++; } if (b.isConsolidated) dups++; if (b.linkedReceipts.some(r => r.isSuspicious)) susp++; });
+    return { n:rows.length, planned, out, avg: yc ? ys / yc : 0, pend, dups, susp, fill: planned ? out / planned : 0 };
+  }, [rows]);
+  const suspTotal = useMemo(() => batches.filter(b => b.linkedReceipts.some(r => r.isSuspicious)).length, [batches]);
+
+  const spcBatches = useMemo(() => F.product === "ALL" ? [] : rows.filter(b => b.netMaterialKg !== null && b.dateObj).slice().sort((a, b) => a.dateObj - b.dateObj), [rows, F.product]);
+  const spc = useMemo(() => calculateImrLimits(spcBatches.map(b => b.netMaterialKg)), [spcBatches]);
+
+  const SpcChart = () => {
+    if (F.product === "ALL") return <div className="empty">Choose one product in the filters to see its net material control chart.</div>;
+    if (!spc) return <div className="empty">{spcBatches.length} matched measurement(s) for {F.product}. At least 3 are needed for control limits; 20+ is recommended.</div>;
+    const v = spcBatches.map(b => b.netMaterialKg), W = 1000, H = 280, L = 80, R = 20, T = 18, B = 38;
+    const all = [...v, spc.ucl, spc.lcl], lo = Math.min(...all), hi = Math.max(...all), pad = Math.max((hi - lo) * .12, 1), mn = lo - pad, mx = hi + pad;
+    const x = i => L + (v.length === 1 ? 0 : i * (W - L - R) / (v.length - 1)), y = n => T + (mx - n) * (H - T - B) / (mx - mn);
+    const out = v.filter(n => n > spc.ucl || n < spc.lcl).length, step = Math.max(1, Math.ceil(v.length / 10));
+    return <div style={{ padding: 16 }}>
+      <div className="grid2" style={{ gridTemplateColumns: "repeat(4,1fr)", marginBottom: 10 }}>
+        {[["Average", fmtKg(spc.mean)], ["Upper limit", fmtKg(spc.ucl)], ["Lower limit", fmtKg(spc.lcl)], ["Outside limits", `${out} batch${out !== 1 ? "es" : ""}`]].map(([l, t]) => <div key={l} className="kpi" style={{ padding: 10 }}><small>{l}</small><b className="num" style={{ fontSize: 16 }}>{t}</b></div>)}
+      </div>
+      <div style={{ overflowX: "auto" }}><svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: 640, height: 260 }}>
+        {[[spc.ucl, "#b3243b", "UCL"], [spc.mean, "#0e6b5f", "Avg"], [spc.lcl, "#a15c07", "LCL"]].map(([n, c, l]) => <g key={l}><line x1={L} x2={W - R} y1={y(n)} y2={y(n)} stroke={c} strokeWidth="1.5" strokeDasharray={l === "Avg" ? "0" : "6 5"} /><text x={L - 8} y={y(n) + 4} textAnchor="end" fontSize="11" fill={c}>{l} {Math.round(n).toLocaleString()}</text></g>)}
+        <polyline points={v.map((n, i) => `${x(i)},${y(n)}`).join(" ")} fill="none" stroke="#7a8a85" strokeWidth="2" />
+        {v.map((n, i) => <circle key={spcBatches[i].batchNo} cx={x(i)} cy={y(n)} r="4.5" fill={n > spc.ucl || n < spc.lcl ? "#b3243b" : "#0e6b5f"}><title>#{spcBatches[i].batchNo}: {fmtKg(n)}</title></circle>)}
+        {spcBatches.map((b, i) => i % step === 0 && <text key={b.batchNo} x={x(i)} y={H - 12} textAnchor="middle" fontSize="10" fill="#7a8a85">#{b.batchNo}</text>)}
+      </svg></div>
+      <div className="sub">Limits: average ± 2.66 × average moving range. Red points fall outside estimated limits; check process context before assigning a cause.</div>
+    </div>;
+  };
+
+  const activeChips = [];
+  const chip = (label, keys) => activeChips.push({ label, keys });
+  if (F.q) chip(`Search: ${F.q}`, ["q"]); if (F.product !== "ALL") chip(F.product, ["product"]); if (F.quarter !== "ALL") chip(F.quarter, ["quarter"]);
+  if (F.from || F.to) chip(`${F.from || "…"} → ${F.to || "…"}`, ["from", "to"]); if (F.yieldStatus !== "ALL") chip(`Yield: ${F.yieldStatus.toLowerCase().replace("_", " ")}`, ["yieldStatus"]);
+  if (F.yMin !== "" || F.yMax !== "") chip(`Yield ${F.yMin || 0}–${F.yMax || 100}%`, ["yMin", "yMax"]); if (F.sizeMin !== "" || F.sizeMax !== "") chip(`Size ${F.sizeMin || 0}–${F.sizeMax || "∞"}`, ["sizeMin", "sizeMax"]);
+  if (F.receipt !== "ALL") chip(`Receipts: ${F.receipt.toLowerCase()}`, ["receipt"]); if (F.suspicious) chip("Suspicious slips", ["suspicious"]); if (F.dupes) chip("Duplicates", ["dupes"]); if (F.hasNet) chip("Has net material", ["hasNet"]);
+  const clearKeys = keys => setF(p => { const n = { ...p }; keys.forEach(k => n[k] = DEFAULT_FILTERS[k]); return n; });
+
+  const quickRange = days => { const t = new Date(), f = new Date(); f.setDate(t.getDate() - days); setF(p => ({ ...p, from: fmtInput(f), to: fmtInput(t) })); };
+  const toggle = (setter, id) => setter(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const sortBy = key => setSort(s => ({ key, dir: s.key === key && s.dir === "desc" ? "asc" : "desc" }));
+  const Th = ({ k, children, r }) => <th className={r ? "r" : ""} onClick={() => sortBy(k)} aria-sort={sort.key === k ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>{children}{sort.key === k ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}</th>;
+
+  const exportCsv = () => {
+    const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const head = ["Date", "Batch", "Product", "Batch size", "Output", "Yield %", "Net material kg", "Slips"];
+    const body = rows.map(b => [fmtInput(b.dateObj), b.batchNo, b.productName, b.batchSize ?? "", b.outputReceivedQty ?? "", b.yieldVal !== null ? (b.yieldVal * 100).toFixed(1) : "", b.netMaterialKg ?? "", b.linkedReceipts.length].map(esc).join(","));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([[head.map(esc).join(","), ...body].join("\n")], { type: "text/csv" }));
+    a.download = `batches-${fmtInput(new Date())}.csv`; a.click(); say(`Exported ${rows.length} batches to CSV`);
+  };
+
+  const printRows = P.scope === "selected" ? rows.filter(b => selected.has(b.batchNo)) : rows;
+  const doPrint = () => {
+    setPrintOpen(false); setPrinting(true);
+    const st = document.createElement("style"); st.id = "pg"; st.textContent = `@page{size:A4 ${P.landscape ? "landscape" : "portrait"};margin:12mm}`; document.head.appendChild(st);
+    setTimeout(() => { window.print(); st.remove(); setPrinting(false); }, 150);
+  };
+
+  const openFix = b => {
+    setFix({ batchNo:b.batchNo, sup: supMap.get(b.batchNo) ?? b.batchSize, v:{ date: fmtInput(b.dateObj || b.date), productName:b.productName, batchSize: b.batchSize ? String(b.batchSize) : "", actualOutput: b.outputReceivedQty ? String(b.outputReceivedQty) : "" },
+      slips:(b.linkedReceipts || []).map(r => ({ ...r, date: fmtInput(r.dateObj || r.date), qtyReceived: String(r.qtyReceived), isDeleted:false })) });
+  };
+  const saveFix = async e => {
+    e.preventDefault(); const { batchNo, v, slips } = fix;
+    const sum = slips.filter(s => !s.isDeleted).reduce((s, r) => s + (Number(r.qtyReceived) || 0), 0), qty = sum > 0 ? sum : (Number(v.actualOutput) || null), size = v.batchSize ? Number(v.batchSize) : null;
+    setOverrides(p => ({ ...p, [batchNo]: { batchSize:size, outputReceivedQty:qty, productName:v.productName, date:v.date } }));
+    await postSheetAction({ action:"updateBatchFigures", batchNo, batchSize:size, outputQty:qty, receiptSlips:slips });
+    setFix(null); say(`Saved batch #${batchNo} (${APPS_SCRIPT_URL ? "synced to Google Sheets" : "local only — add APPS_SCRIPT_URL to persist"})`);
+  };
+
+  const allShown = rows.length > 0 && rows.every(b => selected.has(b.batchNo));
+  const today = new Date().toLocaleString("en-US", { dateStyle:"long", timeStyle:"short" });
+
+  return <>
+  <div className="screen-only">
+    <header className="top"><div className="wrap">
+      <div><h1>Production Batch Dashboard</h1><div className="sub">Afrab Performance · yield, output and delivery slips in one place</div></div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span className="status"><span className={`dot ${loading ? "load" : ""}`} />{loading ? "Syncing…" : "Connected"}</span>
+        <button className="btn" onClick={() => setTheme(t => t === "dark" ? "light" : "dark")}>{theme === "dark" ? "Light" : "Dark"} mode</button>
+        <button className="btn" onClick={exportCsv} disabled={!rows.length}>Export CSV</button>
+        <button className="btn" onClick={() => setPrintOpen(true)}>Print report</button>
+        <button className="btn pri" onClick={load}>Refresh data</button>
+      </div>
+    </div></header>
+    {err && <div className="note e"><strong>Connection problem:</strong> {err}</div>}
+    {!loading && (twErr || netMat.error) && <div className="note w"><strong>Net material unavailable:</strong> {twErr || netMat.error} The batch table still works.</div>}
+
+    <div className="wrap">
+      <section className="kpis" aria-label="Summary of the current view">
+        <div className="kpi hero"><small>Output vs planned (current view)</small><b className="num">{loading ? "—" : `${(kpi.fill * 100).toFixed(1)}%`}</b><small className="num">{fmtNum(kpi.out)} of {fmtNum(kpi.planned)} bottles</small><div className="bar"><i style={{ width: Math.min(100, kpi.fill * 100) + "%" }} /></div></div>
+        <div className="kpi"><small>Batches shown</small><b className="num">{loading ? "—" : kpi.n}</b><small>of {batches.length} total</small></div>
+        <div className="kpi"><small>Average yield</small><b className="num">{loading ? "—" : `${(kpi.avg * 100).toFixed(1)}%`}</b><small>batches with output</small></div>
+        <div className="kpi"><small>Pending receipts</small><b className="num" style={{ color: "var(--warn)" }}>{loading ? "—" : kpi.pend}</b><small>{receipts.length} slips logged</small></div>
+        <div className="kpi" style={{ cursor: "pointer" }} onClick={() => set("dupes", !F.dupes)}><small>Duplicate batch numbers</small><b className="num" style={{ color: "var(--warn)" }}>{loading ? "—" : kpi.dups}</b><small>click to filter</small></div>
+        <div className="kpi" style={{ cursor: "pointer" }} onClick={() => set("suspicious", !F.suspicious)}><small>Batches with odd slips</small><b className="num" style={{ color: "var(--bad)" }}>{loading ? "—" : kpi.susp}</b><small>click to filter</small></div>
+      </section>
+
+      <section className="card"><div className="hd"><div><h2>Net material control chart</h2><div className="sub">Tank net weight by batch, for the product and filters selected below</div></div></div><SpcChart /></section>
+
+      <section className="card">
+        <div className="hd">
+          <h2>Batches <span className="sub">· {rows.length} shown{selected.size ? ` · ${selected.size} selected` : ""}</span></h2>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button className="btn sm" onClick={() => setShowFilters(s => !s)}>{showFilters ? "Hide" : "Show"} filters</button>
+            <button className="btn sm" onClick={() => setDense(d => !d)}>{dense ? "Comfortable" : "Compact"} rows</button>
+            {selected.size > 0 && <button className="btn sm" onClick={() => setSelected(new Set())}>Clear selection</button>}
+          </div>
         </div>
-      );
-    }
+        {showFilters && <>
+          <div className="filters">
+            <div className="f wide"><label htmlFor="q">Search batch, product or code</label><input id="q" value={F.q} onChange={e => set("q", e.target.value)} placeholder="e.g. 2611 or Paracetamol" /></div>
+            <div className="f"><label>Product</label><select value={F.product} onChange={e => set("product", e.target.value)}><option value="ALL">All products</option>{products.map(p => <option key={p}>{p}</option>)}</select></div>
+            <div className="f"><label>Quarter</label><select value={F.quarter} onChange={e => set("quarter", e.target.value)}><option value="ALL">All quarters</option><option value="Q1">Q1 (Jan–Mar)</option><option value="Q2">Q2 (Apr–Jun)</option><option value="Q3">Q3 (Jul–Sep)</option><option value="Q4">Q4 (Oct–Dec)</option></select></div>
+            <div className="f wide"><label>Date range</label><div className="range"><input type="date" value={F.from} onChange={e => set("from", e.target.value)} /><span>to</span><input type="date" value={F.to} onChange={e => set("to", e.target.value)} /></div></div>
+            <div className="f"><label>Yield status</label><select value={F.yieldStatus} onChange={e => set("yieldStatus", e.target.value)}><option value="ALL">Any</option><option value="COMPLETE">Complete (≥ 95%)</option><option value="IN_PROGRESS">In progress (&lt; 95%)</option><option value="PENDING">Pending (0%)</option><option value="ERROR">#REF! error</option></select></div>
+            <div className="f"><label>Yield between (%)</label><div className="range"><input type="number" min="0" placeholder="min" value={F.yMin} onChange={e => set("yMin", e.target.value)} /><input type="number" min="0" placeholder="max" value={F.yMax} onChange={e => set("yMax", e.target.value)} /></div></div>
+            <div className="f"><label>Batch size between</label><div className="range"><input type="number" min="0" placeholder="min" value={F.sizeMin} onChange={e => set("sizeMin", e.target.value)} /><input type="number" min="0" placeholder="max" value={F.sizeMax} onChange={e => set("sizeMax", e.target.value)} /></div></div>
+            <div className="f"><label>Receipts</label><select value={F.receipt} onChange={e => set("receipt", e.target.value)}><option value="ALL">Any</option><option value="PENDING">Pending</option><option value="RECEIVED">Received</option></select></div>
+          </div>
+          <div className="toggles">
+            <span className="sub" style={{ alignSelf: "center" }}>Quick:</span>
+            {[["Last 7 days", 7], ["30 days", 30], ["90 days", 90]].map(([l, d]) => <button key={l} className="chip" onClick={() => quickRange(d)}>{l}</button>)}
+            <button className={`chip ${F.suspicious ? "on" : ""}`} onClick={() => set("suspicious", !F.suspicious)}>Suspicious slips ({suspTotal})</button>
+            <button className={`chip ${F.dupes ? "on" : ""}`} onClick={() => set("dupes", !F.dupes)}>Duplicates only</button>
+            <button className={`chip ${F.hasNet ? "on" : ""}`} onClick={() => set("hasNet", !F.hasNet)}>Has net material</button>
+            {activeChips.length > 0 && <button className="chip" style={{ marginLeft: "auto" }} onClick={() => setF(DEFAULT_FILTERS)}>Clear all</button>}
+          </div>
+        </>}
+        {activeChips.length > 0 && <div className="toggles">{activeChips.map(c => <button key={c.label} className="chip rm" onClick={() => clearKeys(c.keys)}>{c.label}</button>)}</div>}
 
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-  </script>
+        <div className={`tw ${dense ? "dense" : ""}`}>
+          <table>
+            <thead><tr>
+              <th style={{ width: 70 }}><input type="checkbox" aria-label="Select all shown" checked={allShown} onChange={() => setSelected(allShown ? new Set() : new Set(rows.map(b => b.batchNo)))} /></th>
+              <Th k="date">Date</Th><Th k="batchNo">Batch</Th><Th k="product">Product</Th><Th k="size" r>Batch size</Th><Th k="output" r>Output</Th><Th k="yield">Yield</Th><Th k="net" r>Net material</Th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+              {loading ? <tr><td colSpan={9}><div className="empty">Loading production batches…</div></td></tr>
+              : rows.length === 0 ? <tr><td colSpan={9}><div className="empty">No batches match these filters. <button className="btn sm" onClick={() => setF(DEFAULT_FILTERS)}>Clear all filters</button></div></td></tr>
+              : rows.map(b => <React.Fragment key={b.batchNo}>
+                <tr className={selected.has(b.batchNo) ? "sel" : ""}>
+                  <td><input type="checkbox" aria-label={`Select batch ${b.batchNo}`} checked={selected.has(b.batchNo)} onChange={() => toggle(setSelected, b.batchNo)} /> <button className="btn sm" aria-label="Show slips" onClick={() => toggle(setExpanded, b.batchNo)}>{expanded.has(b.batchNo) ? "▾" : "▸"}</button></td>
+                  <td style={{ whiteSpace: "nowrap" }}>{fmtDate(b.dateObj || b.date)}</td>
+                  <td className="mono" style={{ whiteSpace: "nowrap", fontWeight: 600 }}>#{b.batchNo}{b.isConsolidated && <button className="tag t-w" style={{ border: 0, marginLeft: 6, cursor: "pointer" }} onClick={() => setDetail(b)}>{b.duplicateCount}× verify</button>}</td>
+                  <td style={{ fontWeight: 600 }}>{b.productName}</td>
+                  <td className="r num">{fmtNum(b.batchSize)}</td>
+                  <td className="r num">{b.outputReceivedQty > 0 ? fmtNum(b.outputReceivedQty) : <span className="tag t-n">Pending</span>} <button className="tag t-ok" style={{ border: 0, cursor: "pointer" }} onClick={() => toggle(setExpanded, b.batchNo)}>{b.linkedReceipts.length} slip{b.linkedReceipts.length !== 1 ? "s" : ""}</button></td>
+                  <td><YieldBadge y={b.yieldVal} err={b.yieldIsError} /></td>
+                  <td className="r num">{b.netMaterialAmbiguous ? <span className="tag t-w" title="More than one tank-weight row matched">Multiple rows</span> : b.netMaterialKg !== null ? fmtKg(b.netMaterialKg) : <span style={{ color: "var(--mut)" }}>—</span>}</td>
+                  <td style={{ whiteSpace: "nowrap" }}><button className="btn sm" onClick={() => openFix(b)}>Correct</button> <button className="btn sm" onClick={() => setDetail(b)}>Details</button></td>
+                </tr>
+                {expanded.has(b.batchNo) && <tr><td colSpan={9} style={{ background: "var(--bg)" }}>
+                  {b.linkedReceipts.length === 0 ? <div className="sub">No receipt slips logged yet.</div> :
+                  <table><thead><tr><th>Ref no</th><th>Date</th><th className="r">Qty received</th><th>Origin</th><th>Status</th></tr></thead><tbody>
+                    {b.linkedReceipts.map((r, i) => <tr key={i}><td className="mono">{r.refNo}</td><td>{fmtDate(r.date)}</td><td className="r num">{fmtNum(r.qtyReceived)}</td><td>{r.receivedFrom}</td><td>{r.isSuspicious ? <span className="tag t-b">{r.anomalyReasons.join("; ")}</span> : <span className="tag t-ok">Clean</span>}</td></tr>)}
+                  </tbody></table>}
+                </td></tr>}
+              </React.Fragment>)}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    {detail && <div className="modal" onClick={() => setDetail(null)}><div className="mb" onClick={e => e.stopPropagation()}>
+      <div className="mh"><h2>Batch #{detail.batchNo}</h2><button className="btn sm" onClick={() => setDetail(null)}>Close</button></div>
+      <div className="mc">
+        <div><strong>{detail.productName}</strong><div className="sub">{fmtDate(detail.dateObj || detail.date)}</div></div>
+        <div className="grid2">
+          {[["Planned size", fmtNum(detail.batchSize)], ["Output received", fmtNum(detail.outputReceivedQty)], ["Net material", detail.netMaterialAmbiguous ? "Multiple rows" : fmtKg(detail.netMaterialKg)]].map(([l, v]) => <div key={l} className="kpi" style={{ padding: 10 }}><small>{l}</small><b className="num" style={{ fontSize: 18 }}>{v}</b></div>)}
+          <div className="kpi" style={{ padding: 10 }}><small>Yield</small><YieldBadge y={detail.yieldVal} err={detail.yieldIsError} /></div>
+        </div>
+        {detail.isConsolidated && <div><strong>{detail.duplicateCount} rows share this batch number</strong>{detail.rawDuplicates.map((d, i) => <div key={i} className="kpi" style={{ padding: 10, marginTop: 6 }}>Sheet row {d.rowIndex_ + 1} · {fmtDate(d.date)}<div className="sub">{d.productName} · size {fmtNum(d.batchSize)} · output {fmtNum(d.actualOutput)}</div></div>)}</div>}
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}><button className="btn pri" onClick={() => { const b = detail; setDetail(null); openFix(b); }}>Correct figures</button></div>
+      </div>
+    </div></div>}
+
+    {fix && (() => {
+      const act = fix.slips.filter(s => !s.isDeleted), sum = act.reduce((s, r) => s + (Number(r.qtyReceived) || 0), 0);
+      const ly = Number(fix.v.batchSize) > 0 && Number(fix.v.actualOutput) > 0 ? (Number(fix.v.actualOutput) / Number(fix.v.batchSize) * 100).toFixed(1) + "%" : "Pending";
+      const setV = (k, val) => setFix(p => ({ ...p, v: { ...p.v, [k]: val } }));
+      const setSlip = (i, k, val) => setFix(p => { const s = [...p.slips]; s[i] = { ...s[i], [k]: val }; const out = { ...p, slips: s }; if (k === "qtyReceived") out.v = { ...p.v, actualOutput: String(s.filter(x => !x.isDeleted).reduce((a, r) => a + (Number(r.qtyReceived) || 0), 0)) }; return out; });
+      return <div className="modal"><form className="mb" onSubmit={saveFix}>
+        <div className="mh"><div><h2>Correct figures · #{fix.batchNo}</h2><div className="sub">Output stays in sync with the delivery slips below</div></div><button type="button" className="btn sm" onClick={() => setFix(null)}>Cancel</button></div>
+        <div className="mc">
+          <div className="f"><label>Planned batch size (bottles) — filling log: {fix.sup ? fmtNum(fix.sup) : "blank"}</label><input type="number" value={fix.v.batchSize} onChange={e => setV("batchSize", e.target.value)} /></div>
+          <div className="grid2"><div className="f"><label>Output / received qty</label><input type="number" value={fix.v.actualOutput} onChange={e => setV("actualOutput", e.target.value)} /><div className="sub">{act.length} active slip(s) · sum {sum.toLocaleString()}</div></div>
+            <div className="kpi"><small>Live yield</small><b className="num">{ly}</b></div></div>
+          {fix.slips.map((s, i) => !s.isDeleted && <div key={i} className="grid2" style={{ gridTemplateColumns: "1fr 1fr 1fr auto", alignItems: "end" }}>
+            <div className="f"><label>Slip {i + 1} qty</label><input type="number" value={s.qtyReceived} onChange={e => setSlip(i, "qtyReceived", e.target.value)} /></div>
+            <div className="f"><label>Reference</label><input value={s.refNo} onChange={e => setSlip(i, "refNo", e.target.value)} /></div>
+            <div className="f"><label>Date</label><input type="date" value={s.date} onChange={e => setSlip(i, "date", e.target.value)} /></div>
+            <button type="button" className="btn sm" onClick={() => setSlip(i, "isDeleted", true)}>Remove</button></div>)}
+          <div style={{ display: "flex", justifyContent: "flex-end" }}><button className="btn pri" type="submit">Save figures</button></div>
+        </div>
+      </form></div>;
+    })()}
+
+    {printOpen && <div className="modal" onClick={() => setPrintOpen(false)}><div className="mb" onClick={e => e.stopPropagation()}>
+      <div className="mh"><h2>Print report</h2><button className="btn sm" onClick={() => setPrintOpen(false)}>Close</button></div>
+      <div className="mc">
+        <div className="f"><label>Report title</label><input value={P.title} onChange={e => setP({ ...P, title: e.target.value })} /></div>
+        <div className="f"><label>Prepared by (optional)</label><input value={P.by} onChange={e => setP({ ...P, by: e.target.value })} /></div>
+        <div className="f"><label>What to print</label><select value={P.scope} onChange={e => setP({ ...P, scope: e.target.value })}><option value="filtered">All filtered batches ({rows.length})</option><option value="selected">Selected batches only ({rows.filter(b => selected.has(b.batchNo)).length})</option></select></div>
+        <div className="toggles" style={{ padding: 0, border: 0 }}>
+          {[["summary", "Summary totals"], ["slips", "Delivery slips under each batch"], ["spc", "Control chart (when one product is filtered)"], ["landscape", "Landscape"]].map(([k, l]) => <button key={k} className={`chip ${P[k] ? "on" : ""}`} onClick={() => setP({ ...P, [k]: !P[k] })}>{l}</button>)}
+        </div>
+        <div className="sub">Active filters are printed on the report so readers know what it covers. In the print dialog, turn on “Background graphics” for colour.</div>
+        <div style={{ display: "flex", justifyContent: "flex-end" }}><button className="btn pri" disabled={!printRows.length} onClick={doPrint}>Open print dialog</button></div>
+      </div>
+    </div></div>}
+    {toast && <div className="toast" role="status">{toast}</div>}
+  </div>
+
+  <div className="print-only rep">
+    <div className="meta"><div><h1 style={{ margin: 0 }}>{P.title}</h1><div>Afrab Performance{P.by ? ` · Prepared by ${P.by}` : ""}</div></div><div style={{ textAlign: "right" }}>{today}<br />{printRows.length} batch{printRows.length !== 1 ? "es" : ""}</div></div>
+    <div style={{ fontSize: 11, marginBottom: 8 }}><strong>Filters:</strong> {activeChips.length ? activeChips.map(c => c.label).join(" · ") : "none (all batches)"}{P.scope === "selected" ? " · selected batches only" : ""}</div>
+    {P.summary && (() => { const pl = printRows.reduce((s, b) => s + (b.batchSize || 0), 0), o = printRows.reduce((s, b) => s + (b.outputReceivedQty || 0), 0), ys = printRows.filter(b => b.yieldVal > 0), av = ys.length ? ys.reduce((s, b) => s + b.yieldVal, 0) / ys.length : 0;
+      return <div className="sum"><span>Planned: <b>{fmtNum(pl)}</b></span><span>Output: <b>{fmtNum(o)}</b></span><span>Fill rate: <b>{pl ? (o / pl * 100).toFixed(1) : "0.0"}%</b></span><span>Avg yield: <b>{(av * 100).toFixed(1)}%</b></span></div>; })()}
+    {printing && P.spc && F.product !== "ALL" && spc && <div style={{ breakInside: "avoid", marginBottom: 12 }}><strong>Net material control chart — {F.product}</strong><SpcChart /></div>}
+    <table><thead><tr><th>Date</th><th>Batch</th><th>Product</th><th className="r">Size</th><th className="r">Output</th><th className="r">Yield</th><th className="r">Net material</th></tr></thead>
+      <tbody>{printing && printRows.map(b => <React.Fragment key={b.batchNo}>
+        <tr><td>{fmtDate(b.dateObj || b.date)}</td><td className="mono">#{b.batchNo}</td><td>{b.productName}</td><td className="r">{fmtNum(b.batchSize)}</td><td className="r">{fmtNum(b.outputReceivedQty)}</td><td className="r">{b.yieldVal !== null && !b.yieldIsError ? (b.yieldVal * 100).toFixed(1) + "%" : b.yieldIsError ? "Error" : "Pending"}</td><td className="r">{b.netMaterialAmbiguous ? "Multiple" : fmtKg(b.netMaterialKg)}</td></tr>
+        {P.slips && b.linkedReceipts.map((r, i) => <tr key={i} className="slip"><td colSpan={3}>Slip {r.refNo} · {fmtDate(r.date)} · from {r.receivedFrom}{r.isSuspicious ? " ⚠ " + r.anomalyReasons.join("; ") : ""}</td><td /><td className="r">{fmtNum(r.qtyReceived)}</td><td colSpan={2} /></tr>)}
+      </React.Fragment>)}</tbody></table>
+    <div style={{ marginTop: 28, display: "flex", gap: 60, fontSize: 11 }}><div style={{ borderTop: "1px solid #000", paddingTop: 4, width: 200 }}>Prepared by</div><div style={{ borderTop: "1px solid #000", paddingTop: 4, width: 200 }}>Reviewed / approved</div></div>
+  </div>
+  </>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
 </body>
 </html>
