@@ -35,7 +35,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
  <div class="tablewrap"><table><thead><tr><th>Batch / Product</th><th>Receipt Qty</th><th>Production Actual</th><th>Weight Total</th><th>Receipt rows</th><th>Weight rows</th><th>Findings</th><th class="no-print">Action</th></tr></thead><tbody id="rows"><tr><td colspan="8">Connect and load a month.</td></tr></tbody></table></div>
  <div id="msg"></div>
 </section>
-<section class="panel"><h3 style="margin-top:0">Correction control</h3><p class="muted">Corrections are written only to the selected source spreadsheet and exact row. Each write requires the manager PIN, verification checkbox and a reason. The target batch is rechecked immediately before saving.</p></section>
+<section class="panel"><h3 style="margin-top:0">Correction control</h3><p class="muted">Corrections are written only to approved source columns and the selected row. Each write requires the manager PIN, verification checkbox and a reason. Batch identifiers are protected, the target batch is rechecked under a script lock, and a failed audit write triggers an attempted rollback.</p></section>
 </div></main>
 <div id="modal" class="modal hidden"><div><h3>Review source correction</h3><div id="targetInfo" class="muted"></div>
  <div class="field" style="margin-top:12px"><label>Manager PIN</label><input id="managerPin" type="password"></div>
