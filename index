@@ -243,6 +243,7 @@
       const [dateTo, setDateTo] = useState("");
       const [yieldMin, setYieldMin] = useState("98");
       const [yieldMax, setYieldMax] = useState("102");
+      const [packSizeByProduct, setPackSizeByProduct] = useState(() => { try { return JSON.parse(localStorage.getItem("afrab_pack_sizes_v1") || "{}"); } catch { return {}; } });
       const [selectedProduct, setSelectedProduct] = useState("ALL");
       const [selectedQuarter, setSelectedQuarter] = useState("ALL");
       const [selectedYieldFilter, setSelectedYieldFilter] = useState("ALL");
@@ -285,6 +286,10 @@
       useEffect(() => {
         loadAllData();
       }, []);
+
+      useEffect(() => {
+        try { localStorage.setItem("afrab_pack_sizes_v1", JSON.stringify(packSizeByProduct)); } catch (e) { console.warn("Could not save local pack-size settings", e); }
+      }, [packSizeByProduct]);
 
       const showToast = (msg) => {
         setNotification(msg);
@@ -475,6 +480,26 @@
       const netWeightSpc = useMemo(
         () => calculateImrLimits(netWeightSpcBatches.map(b => b.netMaterialKg)),
         [netWeightSpcBatches]
+      );
+
+      // Recovered-volume and apparent-density estimates use Final Receipt Log output.
+      // Pack sizes are configured per product in this browser; they are not inferred.
+      const selectedPackSizeMl = Number(packSizeByProduct[selectedProduct]) || 0;
+      const densitySpcBatches = useMemo(() => {
+        if (selectedProduct === "ALL" || selectedPackSizeMl <= 0) return [];
+        return parsedBatches.filter(b => b.productName === selectedProduct &&
+          (selectedQuarter === "ALL" || b.quarter === selectedQuarter) &&
+          b.outputReceivedQty > 0 && b.netMaterialKg > 0 && b.dateObj)
+          .map(b => {
+            const recoveredVolumeL = (b.outputReceivedQty * selectedPackSizeMl) / 1000;
+            return { ...b, recoveredVolumeL, estimatedDensity: b.netMaterialKg / recoveredVolumeL };
+          })
+          .filter(b => Number.isFinite(b.estimatedDensity) && b.estimatedDensity > 0)
+          .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime());
+      }, [parsedBatches, selectedProduct, selectedQuarter, selectedPackSizeMl]);
+      const densitySpc = useMemo(
+        () => calculateImrLimits(densitySpcBatches.map(b => b.estimatedDensity)),
+        [densitySpcBatches]
       );
 
       const processedBatches = useMemo(() => {
@@ -689,7 +714,7 @@
               <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                 <div>
                   <h2 className="text-sm font-bold text-slate-900">Tank Net Material SPC — Individuals Chart</h2>
-                  <p className="text-xs text-slate-500 mt-1">Tank-weight observations (kg), matched by batch and retained individually. Displayed batch value is the mean when multiple observations exist; observations remain available for trend review.</p>
+                  <p className="text-xs text-slate-500 mt-1">Tank-weight observations (kg), matched by batch and retained individually. The batch mean is used for batch-level trending; individual observations remain preserved in the source.</p>
                 </div>
                 <span className="text-xs text-slate-500">{netWeightSpcBatches.length} matched / {productionNetMaterial.records.length} production weight rows</span>
               </div>
@@ -750,6 +775,44 @@
                   );
                 })()
               )}
+            </div>
+          </section>
+
+          {/* Recovered volume and estimated density monitoring */}
+          <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pb-3 w-full">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">Recovered Volume & Estimated Density</h2>
+                  <p className="text-xs text-slate-500 mt-1">Estimated from Final Receipt Log quantity × configured bottle volume, divided into the tank-weight batch mean. This is recovered-product apparent density, not a direct tank-volume measurement.</p>
+                </div>
+                <div className="flex items-center gap-2 text-xs">
+                  <label className="font-semibold text-slate-600">Pack size (mL) for selected product</label>
+                  <input type="number" min="0" step="0.1" value={selectedProduct === "ALL" ? "" : (packSizeByProduct[selectedProduct] || "")} disabled={selectedProduct === "ALL"} placeholder="e.g. 100" onChange={e => setPackSizeByProduct(prev => ({...prev, [selectedProduct]: e.target.value}))} className="w-24 border rounded-lg px-2 py-1.5" />
+                </div>
+              </div>
+              {selectedProduct === "ALL" ? (
+                <p className="mt-3 rounded-lg bg-indigo-50 border border-indigo-100 p-3 text-xs text-indigo-800">Select one product in the product filter above, then enter its approved bottle volume to calculate recovered volume and estimated density.</p>
+              ) : selectedPackSizeMl <= 0 ? (
+                <p className="mt-3 rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs text-amber-800">Pack size is not configured for {selectedProduct}. Enter the correct nominal pack volume (mL). The value is saved in this browser only; it is not an approved product-master record.</p>
+              ) : densitySpcBatches.length === 0 ? (
+                <p className="mt-3 rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600">No batches have both a final receipt quantity and a net material weight for this product and period.</p>
+              ) : (
+                <div className="mt-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+                    <div className="rounded-lg bg-slate-50 border p-2"><span className="block text-[10px] uppercase text-slate-500">Batches analysed</span><strong className="text-sm">{densitySpcBatches.length}</strong></div>
+                    <div className="rounded-lg bg-slate-50 border p-2"><span className="block text-[10px] uppercase text-slate-500">Latest recovered volume</span><strong className="text-sm">{densitySpcBatches[densitySpcBatches.length-1].recoveredVolumeL.toLocaleString(undefined,{maximumFractionDigits:2})} L</strong></div>
+                    <div className="rounded-lg bg-indigo-50 border border-indigo-100 p-2"><span className="block text-[10px] uppercase text-indigo-700">Latest estimated density</span><strong className="text-sm text-indigo-900">{densitySpcBatches[densitySpcBatches.length-1].estimatedDensity.toFixed(4)} kg/L</strong></div>
+                    <div className="rounded-lg bg-slate-50 border p-2"><span className="block text-[10px] uppercase text-slate-500">Average estimated density</span><strong className="text-sm">{(densitySpcBatches.reduce((a,b)=>a+b.estimatedDensity,0)/densitySpcBatches.length).toFixed(4)} kg/L</strong></div>
+                  </div>
+                  {densitySpc && <div className="mb-3 rounded-lg border border-slate-200 p-3">
+                    <div className="flex flex-wrap justify-between gap-2 text-xs mb-2"><strong>Estimated density — Individuals control chart</strong><span className="text-slate-500">UCL {densitySpc.ucl.toFixed(4)} • CL {densitySpc.mean.toFixed(4)} • LCL {densitySpc.lcl.toFixed(4)} kg/L</span></div>
+                    <div className="text-xs text-slate-600">{densitySpcBatches.filter(b=>b.estimatedDensity>densitySpc.ucl || b.estimatedDensity<densitySpc.lcl).length} point(s) outside estimated control limits. Interpret signals with process context; these limits are statistical, not product specifications.</div>
+                  </div>}
+                  <div className="overflow-x-auto"><table className="min-w-full text-xs"><thead className="bg-slate-50 text-slate-600"><tr><th className="text-left p-2">Batch</th><th className="text-left p-2">Date</th><th className="text-right p-2">Final receipts</th><th className="text-right p-2">Recovered volume (L)</th><th className="text-right p-2">Net weight (kg)</th><th className="text-right p-2">Estimated density (kg/L)</th></tr></thead><tbody>{densitySpcBatches.slice(-20).reverse().map(b=><tr key={b.batchNo} className="border-t"><td className="p-2 font-semibold">{b.batchNo}</td><td className="p-2">{formatDateDisplay(b.date)}</td><td className="p-2 text-right">{formatNumber(b.outputReceivedQty)}</td><td className="p-2 text-right">{b.recoveredVolumeL.toFixed(2)}</td><td className="p-2 text-right">{formatWeight(b.netMaterialKg)}</td><td className="p-2 text-right font-semibold">{b.estimatedDensity.toFixed(4)}</td></tr>)}</tbody></table></div>
+                </div>
+              )}
+              <p className="mt-3 text-[11px] text-slate-500">Assumption: final receipt quantity represents saleable units and each unit contains the configured nominal volume. Tank/transfer-line hold-up, QC samples, rejects, spillage and filling losses are not included unless reflected in the final receipt quantity. Do not use this estimate as a substitute for calibrated tank volume or validated density testing.</p>
             </div>
           </section>
 
